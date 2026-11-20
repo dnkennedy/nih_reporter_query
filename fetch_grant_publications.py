@@ -17,6 +17,34 @@ import time
 import sys
 from typing import Dict, List, Optional
 from collections import defaultdict
+import re
+
+
+def derive_core_project_num(project_num: str) -> Optional[str]:
+    """
+    Derive core project number from full project number.
+
+    Examples:
+        "5R00MH127296-04" -> "R00MH127296"
+        "1R43NS074540-01" -> "R43NS074540"
+        "5T32EB001680-20" -> "T32EB001680"
+
+    Args:
+        project_num: Full project number
+
+    Returns:
+        Core project number (without type prefix and year suffix)
+    """
+    if not project_num:
+        return None
+
+    # Remove leading digits (application type: 1-9)
+    # and trailing dash with digits (year/amendment: -01, -04, etc)
+    match = re.match(r'^\d*([A-Z]\d+[A-Z]{2}\d+)', project_num)
+    if match:
+        return match.group(1)
+
+    return None
 
 
 class PublicationsAPI:
@@ -139,13 +167,15 @@ def fetch_publications_for_grants(
 
     for i, project in enumerate(projects_to_process, 1):
         project_num = project.get("project_num", "")
-        core_project_num = project.get("core_project_num", "")
+
+        # Derive core project number from full project number
+        core_project_num = derive_core_project_num(project_num)
 
         if not core_project_num:
-            print(f"{i}/{total}: {project_num} - No core project number, skipping")
+            print(f"{i}/{total}: {project_num} - Could not derive core project number, skipping")
             continue
 
-        print(f"{i}/{total}: Querying {core_project_num}...", end=" ")
+        print(f"{i}/{total}: {project_num} -> {core_project_num}...", end=" ")
 
         pubs = api.get_all_publications_for_project(core_project_num)
 
