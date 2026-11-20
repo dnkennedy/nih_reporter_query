@@ -1,0 +1,153 @@
+# NIH Reporter Grant Query Tool
+
+A Python script to query the NIH Reporter API and analyze grant funding by institute.
+
+## Features
+
+- Search for grants by keyword and fiscal year
+- Retrieve comprehensive grant data including costs and funding institutes
+- Generate summaries grouped by NIH Institute/Center (IC)
+- Export results to JSON format
+- Handle pagination automatically for large result sets
+- Rate limiting to respect API guidelines
+
+## Installation
+
+1. Install Python dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+## Testing
+
+A comprehensive test suite is included. See [TESTING.md](TESTING.md) for details.
+
+**Quick test:**
+```bash
+pytest test_nih_reporter_query.py -v
+```
+
+**Download sample data and validate:**
+```bash
+python download_validation_sample.py
+python test_nih_reporter_query.py
+```
+
+## Usage
+
+### Basic Usage
+
+Run the script with default settings (searches for "neuroimaging" grants in 2024):
+```bash
+python nih_reporter_query.py
+```
+
+### Customize Your Search
+
+Edit the configuration section in `main()` function:
+
+```python
+# Configuration
+SEARCH_TEXT = "neuroimaging"  # Change to your search term
+FISCAL_YEARS = [2024]          # Change to desired year(s)
+OUTPUT_FILE = "nih_grants_summary.json"
+```
+
+You can also search multiple years:
+```python
+FISCAL_YEARS = [2023, 2024]
+```
+
+### Output
+
+The script provides:
+
+1. **Console output** with:
+   - Summary table showing grants and costs by institute
+   - Detailed listings of each grant
+
+2. **Two JSON files**:
+   - `nih_grants_raw_data.json` - Complete raw API data for all grants (use for further analysis)
+   - `nih_grants_summary.json` - Analyzed data organized by institute
+
+The raw data file contains all fields returned by the NIH Reporter API, allowing you to perform additional analyses without re-querying.
+
+### Example Output
+
+```
+================================================================================
+NIH REPORTER GRANT SUMMARY
+Search: 'neuroimaging'
+Fiscal Year(s): 2024
+================================================================================
+
+Institute       Grants     Direct Cost          Total Cost
+--------------------------------------------------------------------------------
+NIMH            45         $12,500,000.00       $18,750,000.00
+NCI             23         $8,200,000.00        $12,300,000.00
+NINDS           18         $6,100,000.00        $9,150,000.00
+--------------------------------------------------------------------------------
+TOTAL           86         $26,800,000.00       $40,200,000.00
+```
+
+## API Rate Limiting
+
+The script automatically implements rate limiting (1 request per second) to comply with NIH API guidelines. For large queries, consider running during off-peak hours (9 PM - 5 AM EST weekdays or weekends).
+
+## Data Fields
+
+Each grant includes:
+- Project number
+- Title
+- Organization
+- Direct cost
+- Total cost (direct + indirect)
+- Funding Institute/Center (IC)
+
+## Additional Analysis Without Re-querying
+
+After running the main script, you can perform additional analyses on the saved raw data without querying the API again:
+
+```bash
+python analyze_saved_data.py
+```
+
+This example script demonstrates various analyses:
+- Top organizations by funding
+- Geographic distribution by state
+- Distribution of grant types (activity codes)
+- Funding statistics (min, max, median, quartiles)
+- Keyword search within results
+
+You can modify `analyze_saved_data.py` to create your own custom analyses.
+
+## Programmatic Use
+
+You can also import and use the classes in your own scripts:
+
+```python
+from nih_reporter_query import NIHReporterAPI, GrantAnalyzer
+
+api = NIHReporterAPI()
+analyzer = GrantAnalyzer()
+
+# Search for grants
+projects = api.get_all_grants("cancer research", [2024])
+
+# Analyze by institute
+summary = analyzer.summarize_by_institute(projects)
+```
+
+Or load and analyze saved data:
+
+```python
+import json
+
+# Load raw data
+with open("nih_grants_raw_data.json", 'r') as f:
+    data = json.load(f)
+    projects = data["projects"]
+
+# Perform your analysis on projects
+# Each project contains all fields from the NIH Reporter API
+```
