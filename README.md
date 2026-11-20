@@ -118,6 +118,52 @@ Each grant includes:
 - Total cost (direct + indirect)
 - Funding Institute/Center (IC)
 
+## Fetching Publications for Grants
+
+After collecting grant data, you can fetch associated publications and PMIDs/PMCIDs:
+
+### Step 1: Fetch Publications
+
+```bash
+python fetch_grant_publications.py
+```
+
+This script:
+- Reads saved grant data from `nih_grants_raw_data.json`
+- Queries the NIH Reporter Publications API for each grant
+- Extracts PMIDs for publications
+- Generates summary statistics
+- Creates multiple output files:
+  - `grant_publications_detailed.json` - Full publication data
+  - `grant_publications_pmids.json` - PMID lists by project
+  - `grant_publications_summary.json` - Summary statistics
+  - `grant_publications_counts.csv` - CSV for easy analysis
+
+**Options:**
+- Process all projects (may take time due to rate limiting)
+- Process first N projects for testing
+
+**Rate limiting:** 1 request per second (NIH API requirement)
+
+### Step 2: Fetch PMCIDs (Optional)
+
+```bash
+python fetch_pmcids.py
+```
+
+This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access articles:
+- Reads PMID lists from `grant_publications_pmids.json`
+- Uses NCBI E-utilities ID converter API
+- Processes in batches (200 PMIDs per request)
+- Returns PMCIDs only for open-access articles (~30-40% typically)
+- Creates output files:
+  - `grant_publications_pmcids.json` - PMID→PMCID mapping by project
+  - `grant_publications_pmcids_list.txt` - Tab-separated list
+
+**Rate limiting:** ~3 requests per second (NCBI API guideline)
+
+**Note:** The script will prompt for your email address (optional but recommended by NCBI for tracking).
+
 ## Additional Analysis Without Re-querying
 
 After running the main script, you can perform additional analyses on the saved raw data without querying the API again:
