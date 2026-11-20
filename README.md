@@ -44,14 +44,28 @@ python nih_reporter_query.py
 
 ### Customize Your Search
 
-Edit the configuration section in `main()` function:
+Edit the configuration section in `main()` function (nih_reporter_query.py:337-342):
 
 ```python
 # Configuration
 SEARCH_TEXT = "neuroimaging"  # Change to your search term
 FISCAL_YEARS = [2024]          # Change to desired year(s)
-OUTPUT_FILE = "nih_grants_summary.json"
+GROUP_BY = "funding"            # Options: "funding" or "administering"
+OUTPUT_FILE_SUMMARY = "nih_grants_summary.json"
+OUTPUT_FILE_RAW = "nih_grants_raw_data.json"
 ```
+
+#### Grouping Options
+
+- **`GROUP_BY = "funding"`** (default) - Groups by Funding IC(s)
+  - Shows which institutes provide the money
+  - Grants can appear under multiple ICs if multi-funded
+  - Matches how funding is actually distributed
+
+- **`GROUP_BY = "administering"`** - Groups by Administering IC
+  - Shows which institute manages the grant administratively
+  - Each grant appears under exactly one IC
+  - Matches NIH Reporter web interface default view
 
 You can also search multiple years:
 ```python

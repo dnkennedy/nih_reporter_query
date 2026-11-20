@@ -183,9 +183,36 @@ class GrantAnalyzer:
 
         return ics if ics else ["UNKNOWN"]
 
-    def summarize_by_institute(self, projects: List[Dict]) -> Dict:
+    @staticmethod
+    def get_administering_ic(project: Dict) -> str:
+        """
+        Extract administering IC (Institute/Center) code from a project.
+
+        The administering IC is the institute that administratively manages the grant,
+        which may differ from the institute(s) that fund it.
+
+        Returns:
+            IC code (e.g., 'NIA', 'NIMH')
+        """
+        # Primary source: agency_ic_admin
+        if "agency_ic_admin" in project and project["agency_ic_admin"]:
+            admin = project["agency_ic_admin"]
+            if isinstance(admin, dict):
+                abbr = admin.get("abbreviation", "") or admin.get("code", "")
+                if abbr:
+                    return abbr
+
+        return "UNKNOWN"
+
+    def summarize_by_institute(self, projects: List[Dict], group_by: str = "funding") -> Dict:
         """
         Generate summary statistics grouped by NIH institute.
+
+        Args:
+            projects: List of project dictionaries from API
+            group_by: How to group grants - either "funding" or "administering"
+                     "funding" - Group by funding IC(s) (default, can be multiple per grant)
+                     "administering" - Group by administering IC (single IC per grant)
 
         Returns:
             Dictionary with institute summaries
@@ -199,7 +226,6 @@ class GrantAnalyzer:
 
         for project in projects:
             direct_cost, total_cost = self.extract_costs(project)
-            funding_ics = self.get_funding_ics(project)
 
             project_title = project.get("project_title", "No title")
             project_num = project.get("project_num", "No number")
@@ -216,8 +242,16 @@ class GrantAnalyzer:
                 "total_cost": total_cost
             }
 
-            # Add to each funding IC
-            for ic in funding_ics:
+            # Get ICs based on grouping mode
+            if group_by == "administering":
+                # Single administering IC
+                ics = [self.get_administering_ic(project)]
+            else:
+                # Multiple funding ICs (default)
+                ics = self.get_funding_ics(project)
+
+            # Add to each IC
+            for ic in ics:
                 institute_data[ic]["grant_count"] += 1
                 institute_data[ic]["total_direct_cost"] += direct_cost
                 institute_data[ic]["total_cost"] += total_cost
@@ -231,13 +265,14 @@ def format_currency(amount: float) -> str:
     return f"${amount:,.2f}"
 
 
-def print_summary(summary: Dict, search_text: str, fiscal_years: List[int]):
+def print_summary(summary: Dict, search_text: str, fiscal_years: List[int], group_by: str = "funding"):
     """Print formatted summary of grants by institute"""
 
     print("=" * 80)
     print(f"NIH REPORTER GRANT SUMMARY")
     print(f"Search: '{search_text}'")
     print(f"Fiscal Year(s): {', '.join(map(str, fiscal_years))}")
+    print(f"Grouped by: {'Funding IC' if group_by == 'funding' else 'Administering IC'}")
     print("=" * 80)
     print()
 
@@ -302,6 +337,7 @@ def main():
     # Configuration
     SEARCH_TEXT = "neuroimaging"
     FISCAL_YEARS = [2024]
+    GROUP_BY = "funding"  # Options: "funding" or "administering"
     OUTPUT_FILE_SUMMARY = "nih_grants_summary.json"
     OUTPUT_FILE_RAW = "nih_grants_raw_data.json"
 
@@ -328,10 +364,10 @@ def main():
     print(f"Raw data saved ({len(projects)} projects)")
 
     # Analyze and summarize
-    summary = analyzer.summarize_by_institute(projects)
+    summary = analyzer.summarize_by_institute(projects, group_by=GROUP_BY)
 
     # Display results
-    print_summary(summary, SEARCH_TEXT, FISCAL_YEARS)
+    print_summary(summary, SEARCH_TEXT, FISCAL_YEARS, group_by=GROUP_BY)
 
     # Save summary to file
     save_to_json(summary, OUTPUT_FILE_SUMMARY)
