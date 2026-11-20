@@ -32,6 +32,7 @@ htmlcov/
 *.json
 !validation_sample.json
 *_project_nums.txt
+*.csv
 
 # IDE
 .vscode/

@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""
+Fetch publications for NIH grants from NIH Reporter API
+
+This script reads saved grant data and queries the NIH Reporter Publications API
+to retrieve publications (PMIDs) associated with each grant.
+
+Usage:
+    python fetch_grant_publications.py [input_file]
+
+Default input: nih_grants_raw_data.json
+"""
+
+import requests
+import json
+import time
+import sys
+from typing import Dict, List, Optional
+from collections import defaultdict
+
+
+class PublicationsAPI:
+    """Interface to NIH Reporter Publications API v2"""
+
+    BASE_URL = "https://api.reporter.nih.gov/v2/publications/search"
+
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers.update({
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        })
+
+    def get_publications_by_core_project_num(
+        self,
+        core_project_num: str,
+        limit: int = 500,
+        offset: int = 0
+    ) -> Optional[Dict]:
+        """
+        Query publications for a specific core project number.
+
+        Args:
+            core_project_num: Core project number (e.g., 'R01CA123456')
+            limit: Maximum results per request (max 500)
+            offset: Pagination offset
+
+        Returns:
+            Dictionary with publication results
+        """
+        payload = {
+            "criteria": {
+                "core_project_nums": [core_project_num]
+            },
+            "limit": limit,
+            "offset": offset
+        }
+
+        # Rate limiting: 1 request per second
+        time.sleep(1)
+
+        try:
+            response = self.session.post(self.BASE_URL, json=payload)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            print(f"Error querying publications for {core_project_num}: {e}")
+            return None
+
+    def get_all_publications_for_project(
+        self,
+        core_project_num: str
+    ) -> List[Dict]:
+        """
+        Retrieve all publications for a project, handling pagination.
+
+        Args:
+            core_project_num: Core project number
+
+        Returns:
+            List of all publication records
+        """
+        all_pubs = []
+        offset = 0
+        limit = 500
+
+        while True:
+            result = self.get_publications_by_core_project_num(
+                core_project_num, limit, offset
+            )
+
+            if not result or "results" not in result:
+                break
+
+            pubs = result["results"]
+            if not pubs:
+                break
+
+            all_pubs.extend(pubs)
+
+            total = result.get("meta", {}).get("total", 0)
+            if len(all_pubs) >= total:
+                break
+
+            offset += limit
+
+        return all_pubs
+
+
+def load_grant_data(filename: str) -> Dict:
+    """Load grant data from JSON file"""
+    with open(filename, 'r') as f:
+        return json.load(f)
+
+
+def fetch_publications_for_grants(
+    projects: List[Dict],
+    max_projects: Optional[int] = None
+) -> Dict[str, List[Dict]]:
+    """
+    Fetch publications for a list of projects.
+
+    Args:
+        projects: List of project dictionaries
+        max_projects: Optional limit on number of projects to query
+
+    Returns:
+        Dictionary mapping project_num -> list of publications
+    """
+    api = PublicationsAPI()
+    publications_by_project = {}
+
+    projects_to_process = projects[:max_projects] if max_projects else projects
+    total = len(projects_to_process)
+
+    print(f"Fetching publications for {total} projects...")
+    print("(Rate limited to 1 request/second)")
+    print()
+
+    for i, project in enumerate(projects_to_process, 1):
+        project_num = project.get("project_num", "")
+        core_project_num = project.get("core_project_num", "")
+
+        if not core_project_num:
+            print(f"{i}/{total}: {project_num} - No core project number, skipping")
+            continue
+
+        print(f"{i}/{total}: Querying {core_project_num}...", end=" ")
+
+        pubs = api.get_all_publications_for_project(core_project_num)
+
+        if pubs:
+            publications_by_project[project_num] = pubs
+            print(f"Found {len(pubs)} publications")
+        else:
+            publications_by_project[project_num] = []
+            print("No publications found")
+
+    return publications_by_project
+
+
+def extract_pmids(publications: List[Dict]) -> List[str]:
+    """Extract PMIDs from publication records"""
+    pmids = []
+    for pub in publications:
+        pmid = pub.get("pmid")
+        if pmid:
+            pmids.append(str(pmid))
+    return pmids
+
+
+def generate_summary(
+    projects: List[Dict],
+    publications_by_project: Dict[str, List[Dict]]
+) -> Dict:
+    """
+    Generate summary statistics about publications per project.
+
+    Returns:
+        Dictionary with summary statistics
+    """
+    total_projects = len(projects)
+    projects_with_pubs = len([p for p in publications_by_project.values() if p])
+    total_publications = sum(len(pubs) for pubs in publications_by_project.values())
+
+    pub_counts = [len(pubs) for pubs in publications_by_project.values()]
+    pub_counts_sorted = sorted(pub_counts, reverse=True)
+
+    summary = {
+        "total_projects_queried": total_projects,
+        "projects_with_publications": projects_with_pubs,
+        "projects_without_publications": total_projects - projects_with_pubs,
+        "total_publications": total_publications,
+        "avg_publications_per_project": total_publications / total_projects if total_projects > 0 else 0,
+        "max_publications_per_project": max(pub_counts) if pub_counts else 0,
+        "min_publications_per_project": min(pub_counts) if pub_counts else 0,
+    }
+
+    # Percentiles
+    if pub_counts_sorted:
+        n = len(pub_counts_sorted)
+        summary["median_publications"] = pub_counts_sorted[n // 2]
+        summary["75th_percentile"] = pub_counts_sorted[n // 4]
+        summary["90th_percentile"] = pub_counts_sorted[n // 10] if n >= 10 else pub_counts_sorted[0]
+
+    return summary
+
+
+def print_summary_report(summary: Dict, publications_by_project: Dict[str, List[Dict]]):
+    """Print a formatted summary report"""
+    print()
+    print("=" * 80)
+    print("PUBLICATION SUMMARY")
+    print("=" * 80)
+    print()
+
+    print(f"Total projects queried: {summary['total_projects_queried']}")
+    print(f"Projects with publications: {summary['projects_with_publications']}")
+    print(f"Projects without publications: {summary['projects_without_publications']}")
+    print(f"Total publications found: {summary['total_publications']}")
+    print()
+
+    print(f"Average publications per project: {summary['avg_publications_per_project']:.2f}")
+    print(f"Median publications per project: {summary.get('median_publications', 0)}")
+    print(f"Maximum publications (single project): {summary['max_publications_per_project']}")
+    print(f"Minimum publications (single project): {summary['min_publications_per_project']}")
+    print()
+
+    # Top 10 projects by publication count
+    projects_sorted = sorted(
+        publications_by_project.items(),
+        key=lambda x: len(x[1]),
+        reverse=True
+    )
+
+    print("=" * 80)
+    print("TOP 10 PROJECTS BY PUBLICATION COUNT")
+    print("=" * 80)
+    print(f"{'Project Number':<25} {'Publications':<15} {'PMIDs (first 5)'}")
+    print("-" * 80)
+
+    for project_num, pubs in projects_sorted[:10]:
+        pmids = extract_pmids(pubs)
+        pmids_display = ', '.join(pmids[:5])
+        if len(pmids) > 5:
+            pmids_display += f" ... (+{len(pmids)-5} more)"
+        print(f"{project_num:<25} {len(pubs):<15} {pmids_display}")
+
+
+def save_results(
+    publications_by_project: Dict[str, List[Dict]],
+    summary: Dict,
+    output_prefix: str = "grant_publications"
+):
+    """Save publication data and summary to files"""
+
+    # Save detailed publication data
+    detailed_file = f"{output_prefix}_detailed.json"
+    with open(detailed_file, 'w') as f:
+        json.dump(publications_by_project, f, indent=2)
+    print(f"\n✓ Detailed publication data saved to {detailed_file}")
+
+    # Save PMID list for each project
+    pmid_file = f"{output_prefix}_pmids.json"
+    pmids_by_project = {
+        project_num: extract_pmids(pubs)
+        for project_num, pubs in publications_by_project.items()
+    }
+    with open(pmid_file, 'w') as f:
+        json.dump(pmids_by_project, f, indent=2)
+    print(f"✓ PMID list saved to {pmid_file}")
+
+    # Save summary statistics
+    summary_file = f"{output_prefix}_summary.json"
+    with open(summary_file, 'w') as f:
+        json.dump(summary, f, indent=2)
+    print(f"✓ Summary statistics saved to {summary_file}")
+
+    # Save CSV for easy analysis
+    csv_file = f"{output_prefix}_counts.csv"
+    with open(csv_file, 'w') as f:
+        f.write("project_number,publication_count,pmids\n")
+        for project_num, pubs in publications_by_project.items():
+            pmids = extract_pmids(pubs)
+            pmids_str = ';'.join(pmids)
+            f.write(f'"{project_num}",{len(pubs)},"{pmids_str}"\n')
+    print(f"✓ CSV export saved to {csv_file}")
+
+
+def main():
+    """Main execution"""
+
+    # Input file
+    input_file = sys.argv[1] if len(sys.argv) > 1 else "nih_grants_raw_data.json"
+
+    print(f"Loading grant data from {input_file}...")
+    try:
+        data = load_grant_data(input_file)
+        projects = data.get("projects", [])
+        print(f"✓ Loaded {len(projects)} projects")
+        print(f"  Search: '{data.get('search_text', 'N/A')}'")
+        print(f"  Fiscal Year(s): {data.get('fiscal_years', 'N/A')}")
+        print()
+    except FileNotFoundError:
+        print(f"Error: File '{input_file}' not found.")
+        print("Run nih_reporter_query.py first to generate grant data.")
+        sys.exit(1)
+
+    # Option to test with subset
+    print("Options:")
+    print("  1. Process all projects")
+    print("  2. Process first N projects (for testing)")
+    choice = input("\nChoice (1 or 2, default=1): ").strip() or "1"
+
+    max_projects = None
+    if choice == "2":
+        max_input = input("How many projects to process? (default=10): ").strip() or "10"
+        max_projects = int(max_input)
+
+    # Fetch publications
+    publications_by_project = fetch_publications_for_grants(projects, max_projects)
+
+    # Generate and display summary
+    summary = generate_summary(
+        projects[:max_projects] if max_projects else projects,
+        publications_by_project
+    )
+    print_summary_report(summary, publications_by_project)
+
+    # Save results
+    save_results(publications_by_project, summary)
+
+    print()
+    print("=" * 80)
+    print("Done! You can now analyze the publication data.")
+    print("=" * 80)
+
+
+if __name__ == "__main__":
+    main()
