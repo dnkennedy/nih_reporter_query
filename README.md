@@ -236,6 +236,8 @@ python tools/plot_term_grant_funding.py
 open data/pmc_nitrc_chart.html
 ```
 
+Add `--png` to also save a high-resolution image (`data/pmc_nitrc_chart.png`, or give a file name) for slides or reports. It needs Chrome, Chromium or Edge installed.
+
 Writes a self-contained interactive HTML chart (works offline, follows light/dark mode) with papers, total funding and papers per $100M for each institute, a hover/keyboard tooltip with every number, and a "Show table" toggle. Run `pmc_term_grant_funding.py` first so the lookups it reads exist; accepts the same `--pmc` and `--ics` options.
 
 ## Publications per $100M by Institute

@@ -3,17 +3,23 @@
 Make an interactive HTML chart of the pmc_term_grant_funding.py results.
 
 Usage:
-    python tools/plot_term_grant_funding.py [--pmc data/pmc_nitrc.json] [--ics NIMH NIA ...] [--out FILE]
+    python tools/plot_term_grant_funding.py [--pmc data/pmc_nitrc.json] [--ics NIMH NIA ...] [--out FILE] [--png [FILE]]
 
 Run tools/pmc_term_grant_funding.py first (it creates the cached lookups this reads).
 Writes one self-contained HTML file (default data/<name>_chart.html) - open it in a
 browser. It shows, for each institute, on a shared row order: papers, total funding of the
 linked grants, and papers per $100M of total funding and of the institute's own funding.
 Hover (or tab to) a row for all the numbers; "Show table" gives the same data as a table.
+
+--png also saves a static image (default: same name as the HTML, .png) for slides or
+reports. It renders the HTML with an installed Chrome, Chromium or Edge in headless mode,
+so one of those must be installed; it is always rendered in the light theme.
 """
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -70,6 +76,7 @@ h1 { font-size:20px; font-weight:600; margin:0 0 4px; }
 .kpi .l { color:var(--ink2); font-size:12px; }
 .kpi .v { font-size:26px; font-weight:600; letter-spacing:-0.01em; }
 .toolbar { display:flex; justify-content:flex-end; margin-bottom:6px; }
+.static .toolbar { display:none; }   /* the PNG export opens the page with #static */
 button { font:inherit; font-size:12px; color:var(--ink); background:transparent; border:1px solid var(--axis);
   border-radius:6px; padding:4px 10px; cursor:pointer; }
 button:hover { background:var(--hover); }
@@ -117,6 +124,7 @@ th { color:var(--ink2); font-weight:500; }
 <div id="tip" role="tooltip"></div>
 <script>
 const DATA = __DATA__;
+if (location.hash === '#static') document.body.classList.add('static');
 const fmtInt = new Intl.NumberFormat('en-US');
 const money = v => v >= 1e9 ? '$' + (v/1e9).toFixed(1) + 'B' : '$' + (v/1e6).toFixed(0) + 'M';
 const moneyFull = v => '$' + fmtInt.format(Math.round(v));
@@ -219,11 +227,45 @@ const notes = document.getElementById('notes');
 """
 
 
+def find_browser():
+    """Path of an installed Chrome/Chromium/Edge, or None."""
+    candidates = [
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    ]
+    for c in candidates:
+        if Path(c).exists():
+            return c
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def export_png(html_path: Path, png_path: Path, n_rows: int):
+    """Screenshot the HTML at 2x resolution with a headless browser."""
+    browser = find_browser()
+    if not browser:
+        raise SystemExit("No Chrome, Chromium or Edge found, so no PNG was made. "
+                         "Open the HTML in a browser and take a screenshot instead.")
+    height = 480 + 34 * n_rows
+    cmd = [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+           f"--window-size=1200,{height}", "--force-device-scale-factor=2",
+           f"--screenshot={png_path}", html_path.resolve().as_uri() + "#static"]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if not png_path.exists():
+        raise SystemExit(f"PNG export failed:\n{result.stderr[-500:]}")
+    print(f"PNG written to {png_path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Chart the pmc_term_grant_funding.py results")
     ap.add_argument("--pmc", default=str(DATA_DIR / "pmc_nitrc.json"))
     ap.add_argument("--ics", nargs="+", default=BLUEPRINT)
     ap.add_argument("--out")
+    ap.add_argument("--png", nargs="?", const=True, help="also save a PNG (optionally give the file name)")
     args = ap.parse_args()
 
     pmc_path = Path(args.pmc)
@@ -241,6 +283,9 @@ def main():
     title = f"{data['term']} papers linked to Blueprint-funded grants"
     out.write_text(TEMPLATE.replace("__DATA__", payload).replace("__TITLE__", title))
     print(f"Chart written to {out}\nOpen it in a browser: open {out}")
+    if args.png:
+        png = out.with_suffix(".png") if args.png is True else Path(args.png)
+        export_png(out, png, len(data["rows"]))
 
 
 if __name__ == "__main__":
