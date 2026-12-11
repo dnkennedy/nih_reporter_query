@@ -271,14 +271,22 @@ def format_currency(amount: float) -> str:
     return f"${amount:,.2f}"
 
 
-def print_summary(summary: Dict, search_text: str, fiscal_years: List[int], group_by: str = "funding"):
-    """Print formatted summary of grants by institute"""
+def print_summary(summary: Dict, search_text: Optional[str] = None,
+                  fiscal_years: Optional[List[int]] = None, group_by: Optional[str] = None):
+    """Print formatted summary of grants by institute.
+
+    The header lines are optional so saved summaries can be reprinted even
+    when the original query details are not known.
+    """
 
     print("=" * 80)
     print(f"NIH REPORTER GRANT SUMMARY")
-    print(f"Search: '{search_text}'")
-    print(f"Fiscal Year(s): {', '.join(map(str, fiscal_years))}")
-    print(f"Grouped by: {'Funding IC' if group_by == 'funding' else 'Administering IC'}")
+    if search_text is not None:
+        print(f"Search: '{search_text}'")
+    if fiscal_years:
+        print(f"Fiscal Year(s): {', '.join(map(str, fiscal_years))}")
+    if group_by:
+        print(f"Grouped by: {'Funding IC' if group_by == 'funding' else 'Administering IC'}")
     print("=" * 80)
     print()
 
@@ -377,6 +385,7 @@ def main():
         json.dump({
             "search_text": SEARCH_TEXT,
             "fiscal_years": FISCAL_YEARS,
+            "group_by": GROUP_BY,
             "total_projects": len(projects),
             "projects": projects
         }, f, indent=2)
