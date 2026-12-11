@@ -19,6 +19,7 @@ nih_reporter_query.py       Step 1: query NIH Reporter for grants  -> data/nih_g
 fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/nih_grants_publications_*
 fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/nih_grants_publications_pmcids*
 search_pmc.py               Separate: PMC full-text search for a term -> data/pmc_<name>.json
+fetch_pmc_mentions.py       Full-text mentions of that term, with context -> data/pmc_<name>_mentions.jsonl
 tools/                      Optional helpers (analyze_saved_data.py, compare_results.py,
                             download_validation_sample.py,
                             list_grants.py, show_summary.py,
@@ -217,6 +218,17 @@ python tools/pmc_term_fraction.py data/<output_name>_raw_data.json --csv by_ic.c
 ```
 
 For each institute it reports how many grants (core projects) have a publication in the term's PMC result set, the fraction of grants and of funding that represents, and the number of matching papers. `--grants-csv` lists the matching grants. Use `--pmc` to point at a different `search_pmc.py` result. See the docstring in the script for how grants and dollars are attributed to institutes.
+
+## Context of the Term Mentions
+
+To see *how* a term such as NITRC is mentioned, fetch the full text of the `search_pmc.py` papers and extract every mention:
+
+```
+python fetch_pmc_mentions.py              # ~10,000 papers takes about 15 minutes
+python fetch_pmc_mentions.py --summary --examples 10
+```
+
+This writes `data/pmc_<name>_mentions.jsonl`, one line per paper, holding each mention's location in the paper (body, footnote, figure, reference, ...), normalised section (methods, data availability, ...), form (URL, written name, NITRC-IR), the NITRC project a URL points to (e.g. `conn`, `fcon_1000`), and the surrounding text. Only the mentions are kept, not the full text. The run is resumable. About 12% of papers return metadata only (the publisher restricts the text), so their mentions cannot be seen; the summary reports how many. See the docstring in the script for the record format.
 
 ## All Grants Linked to a Term's Papers, by Funding Institute (e.g. Blueprint)
 
