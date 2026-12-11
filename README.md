@@ -19,7 +19,8 @@ nih_reporter_query.py       Step 1: query NIH Reporter for grants  -> data/nih_g
 fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/nih_grants_publications_*
 fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/nih_grants_publications_pmcids*
 tools/                      Optional helpers (analyze_saved_data.py, compare_results.py,
-                            download_validation_sample.py)
+                            download_validation_sample.py,
+                            list_grants.py)
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
@@ -106,7 +107,7 @@ The script provides:
 
 1. **Console output** with:
    - Summary table showing grants and costs by institute
-   - Detailed listings of each grant
+   - (Individual grants are not printed; use `tools/list_grants.py`, below)
 
 2. **Two JSON files**:
    - `data/nih_grants_raw_data.json` - Complete raw API data for all grants (use for further analysis)
@@ -191,6 +192,17 @@ This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access arti
 **Rate limiting:** ~3 requests per second (NCBI API guideline)
 
 **Note:** The script will prompt for your email address (optional but recommended by NCBI for tracking).
+
+## Listing Individual Grants
+
+The query prints only the summary table. To see the grants themselves, use the helper on the saved summary:
+
+```
+python tools/list_grants.py data/<output_name>_summary.json
+python tools/list_grants.py data/<output_name>_summary.json --ic NIMH NCI --limit 20 --compact
+```
+
+Options: `--ic` (only these institutes), `--sort cost|project`, `--limit N` (per institute), `--compact` (one line per grant). Without a file argument it uses `data/nih_grants_summary.json`. To save the list, redirect it: `... > grants.txt`.
 
 ## Additional Analysis Without Re-querying
 

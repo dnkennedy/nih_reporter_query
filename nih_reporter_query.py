@@ -312,23 +312,6 @@ def print_summary(summary: Dict, search_text: str, fiscal_years: List[int], grou
           f"{format_currency(total_overall):<20}")
     print()
 
-    # Detailed grant listings by institute
-    print("=" * 80)
-    print("DETAILED GRANT LISTINGS BY INSTITUTE")
-    print("=" * 80)
-    print()
-
-    for institute, data in sorted_institutes:
-        print(f"\n{institute} ({data['grant_count']} grants, {format_currency(data['total_cost'])} total)")
-        print("-" * 80)
-
-        for grant in data["grants"]:
-            print(f"\nProject: {grant['project_num']}")
-            print(f"Title: {grant['title']}")
-            print(f"Organization: {grant['organization']}")
-            print(f"Direct Cost: {format_currency(grant['direct_cost'])}")
-            print(f"Total Cost: {format_currency(grant['total_cost'])}")
-
 
 def save_to_json(summary: Dict, filename: str):
     """Save summary data to JSON file"""
@@ -407,6 +390,7 @@ def main():
 
     # Save summary to file
     save_to_json(summary, OUTPUT_FILE_SUMMARY)
+    print(f"\nTo list the individual grants, run:\n  python tools/list_grants.py {OUTPUT_FILE_SUMMARY}")
 
 
 if __name__ == "__main__":
