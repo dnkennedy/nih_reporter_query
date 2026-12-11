@@ -28,7 +28,7 @@ Run the three numbered steps from the project root, in order. All outputs are wr
 ## Installation
 
 1. Install Python dependencies:
-```bash
+```
 pip install -r requirements.txt
 ```
 
@@ -37,12 +37,12 @@ pip install -r requirements.txt
 A comprehensive test suite is included. See [tests/TESTING.md](tests/TESTING.md) for details.
 
 **Quick test:**
-```bash
+```
 pytest -v
 ```
 
 **Download sample data and validate:**
-```bash
+```
 python tools/download_validation_sample.py
 python tests/test_nih_reporter_query.py
 ```
@@ -52,7 +52,7 @@ python tests/test_nih_reporter_query.py
 ### Basic Usage
 
 Run the script with default settings (searches for "neuroimaging" grants in 2024):
-```bash
+```
 python nih_reporter_query.py
 ```
 
@@ -138,7 +138,7 @@ After collecting grant data, you can fetch associated publications and PMIDs/PMC
 
 ### Step 1: Fetch Publications
 
-```bash
+```
 python fetch_grant_publications.py
 ```
 
@@ -161,7 +161,7 @@ This script:
 
 ### Step 2: Fetch PMCIDs (Optional)
 
-```bash
+```
 python fetch_pmcids.py
 ```
 
@@ -182,7 +182,7 @@ This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access arti
 
 After running the main script, you can perform additional analyses on the saved raw data without querying the API again:
 
-```bash
+```
 python tools/analyze_saved_data.py
 ```
 

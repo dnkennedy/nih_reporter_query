@@ -14,7 +14,7 @@ The test suite (`test_nih_reporter_query.py`) includes:
 
 ### 1. Install Test Dependencies
 
-```bash
+```
 pip install -r requirements.txt
 ```
 
@@ -22,18 +22,18 @@ This installs both `requests` and `pytest`.
 
 ### 2. Run Unit Tests (No Network Required)
 
-```bash
+```
 pytest -v
 ```
 
 Or without pytest installed:
-```bash
+```
 python -m pytest -v
 ```
 
 ### 3. Run Integration Tests (Requires Network)
 
-```bash
+```
 pytest -v -m integration
 ```
 
@@ -42,7 +42,7 @@ These tests make real API calls to verify the script works with live data.
 ### 4. Run Validation Against Sample Data
 
 **Option A: Automatic Download**
-```bash
+```
 # Download sample data
 python tools/download_validation_sample.py
 
@@ -51,7 +51,7 @@ python tests/test_nih_reporter_query.py
 ```
 
 **Option B: Manual Download**
-```bash
+```
 # Download sample using curl
 curl -X POST "https://api.reporter.nih.gov/v2/projects/search" \
   -H "Content-Type: application/json" \
@@ -100,7 +100,7 @@ python tests/test_nih_reporter_query.py
 
 ## Running Specific Tests
 
-```bash
+```
 # Run only unit tests (exclude integration)
 pytest -v -m "not integration"
 
@@ -203,7 +203,7 @@ Run `python tools/download_validation_sample.py` first, or manually download sam
 
 ### Import errors
 Make sure you're in the correct directory:
-```bash
+```
 cd /Users/kennedyd/claude
 python -m pytest -v
 ```
@@ -215,7 +215,7 @@ This likely means the API response structure has changed. Compare the fields in 
 
 For ongoing development, run tests after any changes:
 
-```bash
+```
 # Quick check (unit tests only)
 pytest -v -m "not integration"
 
