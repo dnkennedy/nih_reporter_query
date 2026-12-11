@@ -23,7 +23,8 @@ tools/                      Optional helpers (analyze_saved_data.py, compare_res
                             download_validation_sample.py,
                             list_grants.py, show_summary.py,
                             publications_per_funding.py, pmc_term_fraction.py,
-                            pmc_term_grant_funding.py)
+                            pmc_term_grant_funding.py,
+                            plot_term_grant_funding.py)
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
@@ -227,6 +228,15 @@ python tools/pmc_term_grant_funding.py --pmc data/pmc_nitrc.json --ics NIMH NIA 
 ```
 
 By default it counts the NIH Blueprint for Neuroscience Research institutes. For each institute it reports the number of grants, the number of papers linked to them, the institute's own funding of those grants, and the total funding of those grants from all institutes. Dollars are summed over all fiscal years (subprojects are excluded so centre grants are not double counted). OBSSR funding is reported by Reporter as "OD", so it cannot be separated and shows as zero. The lookups are cached in `data/` (use `--refresh` to redo them); the first run makes a few hundred API requests at 1 per second.
+
+### Chart of the results
+
+```
+python tools/plot_term_grant_funding.py
+open data/pmc_nitrc_chart.html
+```
+
+Writes a self-contained interactive HTML chart (works offline, follows light/dark mode) with papers, total funding and papers per $100M for each institute, a hover/keyboard tooltip with every number, and a "Show table" toggle. Run `pmc_term_grant_funding.py` first so the lookups it reads exist; accepts the same `--pmc` and `--ics` options.
 
 ## Publications per $100M by Institute
 

@@ -107,6 +107,17 @@ def fetch_funding(session, cores, batch=25):
     return {c: {"admin": sorted(r["admin"]), "funders": dict(r["funders"])} for c, r in out.items()}
 
 
+def load_links(path):
+    """Load a cached PMID -> core projects file (also accepts a raw list of Reporter records)."""
+    links = json.load(open(path))
+    if isinstance(links, list):
+        tmp = defaultdict(set)
+        for rec in links:
+            tmp[str(rec["pmid"])].add(rec["coreproject"])
+        links = {k: sorted(v) for k, v in tmp.items()}
+    return links
+
+
 def summarize(links, funding, ics):
     """Pure counting step. Returns a dict of results."""
     ics = set(ics)
@@ -156,12 +167,7 @@ def main():
     session = requests.Session()
 
     if links_file.exists() and not args.refresh:
-        links = json.load(open(links_file))
-        if isinstance(links, list):   # an earlier raw dump of Reporter records
-            tmp = defaultdict(set)
-            for rec in links:
-                tmp[str(rec["pmid"])].add(rec["coreproject"])
-            links = {k: sorted(v) for k, v in tmp.items()}
+        links = load_links(links_file)
         print(f"Using cached PMID->grant links ({links_file.name})")
     else:
         print(f"Looking up grants for {len(pmc['pmids']):,} PMIDs...")
