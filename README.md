@@ -22,7 +22,7 @@ search_pmc.py               Separate: PMC full-text search for a term -> data/pm
 tools/                      Optional helpers (analyze_saved_data.py, compare_results.py,
                             download_validation_sample.py,
                             list_grants.py, show_summary.py,
-                            publications_per_funding.py)
+                            publications_per_funding.py, pmc_term_fraction.py)
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
@@ -204,6 +204,17 @@ python search_pmc.py NITRC
 ```
 
 This writes `data/pmc_nitrc.json` with the PMCIDs, the matching PMIDs, and NCBI's hit count. NCBI's search returns at most 9,999 hits per query, so larger result sets are split into publication-date ranges and merged automatically. Articles in PMC without a PubMed record have a PMCID but no PMID. Options: `--name` (output name) and `--email` (optional contact address sent to NCBI; none is sent by default). Setting the `NCBI_API_KEY` environment variable speeds it up.
+
+## Grants with a Term-Mentioning Publication (e.g. NITRC)
+
+After `search_pmc.py NITRC` and step 2 have both run:
+
+```
+python tools/pmc_term_fraction.py data/<output_name>_raw_data.json
+python tools/pmc_term_fraction.py data/<output_name>_raw_data.json --csv by_ic.csv --grants-csv hits.csv
+```
+
+For each institute it reports how many grants (core projects) have a publication in the term's PMC result set, the fraction of grants and of funding that represents, and the number of matching papers. `--grants-csv` lists the matching grants. Use `--pmc` to point at a different `search_pmc.py` result. See the docstring in the script for how grants and dollars are attributed to institutes.
 
 ## Publications per $100M by Institute
 
