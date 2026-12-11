@@ -26,7 +26,8 @@ DATA_DIR.mkdir(exist_ok=True)
 class NCBIEUtils:
     """Interface to NCBI E-utilities API"""
 
-    BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+    # PMC ID Converter (the old eutils/pmc/id_converter path no longer exists)
+    IDCONV_URL = "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/"
 
     def __init__(self, email: str = "user@example.com", tool: str = "nih_grant_analyzer"):
         """
@@ -61,7 +62,7 @@ class NCBIEUtils:
 
             try:
                 # Use ID converter API
-                url = f"{self.BASE_URL}/pmc/id_converter/v1.0/"
+                url = self.IDCONV_URL
                 params = {
                     'ids': ','.join(batch),
                     'format': 'json',
@@ -77,7 +78,7 @@ class NCBIEUtils:
                 # Parse results
                 records = data.get('records', [])
                 for record in records:
-                    pmid = record.get('pmid')
+                    pmid = str(record.get('pmid') or '')  # the API returns PMIDs as integers
                     pmcid = record.get('pmcid')
 
                     if pmid and pmcid:
