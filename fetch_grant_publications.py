@@ -284,7 +284,7 @@ def print_summary_report(summary: Dict, publications_by_project: Dict[str, List[
 def save_results(
     publications_by_project: Dict[str, List[Dict]],
     summary: Dict,
-    output_prefix: str = str(DATA_DIR / "grant_publications")
+    output_prefix: str
 ):
     """Save publication data and summary to files"""
 
@@ -327,6 +327,14 @@ def main():
     # Input file
     input_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "nih_grants_raw_data.json")
 
+    # Outputs are named after the input: <name>_raw_data.json -> <name>_publications_*
+    stem = Path(input_file).name
+    if stem.endswith("_raw_data.json"):
+        stem = stem[: -len("_raw_data.json")]
+    else:
+        stem = Path(input_file).stem
+    output_prefix = str(DATA_DIR / f"{stem}_publications")
+
     print(f"Loading grant data from {input_file}...")
     try:
         data = load_grant_data(input_file)
@@ -362,7 +370,7 @@ def main():
     print_summary_report(summary, publications_by_project)
 
     # Save results
-    save_results(publications_by_project, summary)
+    save_results(publications_by_project, summary, output_prefix)
 
     print()
     print("=" * 80)

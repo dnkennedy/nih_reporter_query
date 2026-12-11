@@ -8,6 +8,7 @@ saved by nih_reporter_query.py
 """
 
 import json
+import sys
 from collections import defaultdict, Counter
 from typing import Dict, List
 from pathlib import Path
@@ -164,7 +165,7 @@ def main():
 
     # Load the raw data
     print("Loading raw grant data...")
-    data = load_raw_data()
+    data = load_raw_data(sys.argv[1]) if len(sys.argv) > 1 else load_raw_data()
 
     projects = data["projects"]
     search_text = data.get("search_text", "")

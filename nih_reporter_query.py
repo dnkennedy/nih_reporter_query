@@ -11,6 +11,8 @@ import json
 from typing import Dict, List, Optional
 from collections import defaultdict
 import time
+import re
+import sys
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -335,15 +337,45 @@ def save_to_json(summary: Dict, filename: str):
     print(f"\nData saved to {filename}")
 
 
-def main():
-    """Main execution function"""
+DEFAULT_QUERY_FILE = Path(__file__).resolve().parent / "query.json"
 
-    # Configuration
-    SEARCH_TEXT = "neuroimaging"
-    FISCAL_YEARS = [2024]
-    GROUP_BY = "funding"  # Options: "funding" or "administering"
-    OUTPUT_FILE_SUMMARY = DATA_DIR / "nih_grants_summary.json"
-    OUTPUT_FILE_RAW = DATA_DIR / "nih_grants_raw_data.json"
+
+def load_query(path) -> Dict:
+    """Load and validate a query definition file (JSON)."""
+    with open(path, 'r') as f:
+        query = json.load(f)
+
+    missing = [k for k in ("search_text", "fiscal_years") if k not in query]
+    if missing:
+        raise ValueError(f"{path}: missing required field(s): {', '.join(missing)}")
+    if not isinstance(query["fiscal_years"], list) or not query["fiscal_years"]:
+        raise ValueError(f"{path}: 'fiscal_years' must be a non-empty list, e.g. [2024]")
+
+    query.setdefault("output_name", "nih_grants")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", str(query["output_name"])):
+        raise ValueError(f"{path}: 'output_name' may only contain letters, digits, _ . -")
+
+    query.setdefault("group_by", "funding")
+    if query["group_by"] not in ("funding", "administering"):
+        raise ValueError(f"{path}: 'group_by' must be 'funding' or 'administering'")
+    return query
+
+
+def main():
+    """Main execution function.
+
+    Usage: python nih_reporter_query.py [query_file.json]
+    Defaults to query.json next to this script.
+    """
+    query_file = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_QUERY_FILE
+    query = load_query(query_file)
+    print(f"Using query definition: {query_file}")
+
+    SEARCH_TEXT = query["search_text"]
+    FISCAL_YEARS = query["fiscal_years"]
+    GROUP_BY = query["group_by"]
+    OUTPUT_FILE_SUMMARY = DATA_DIR / f"{query['output_name']}_summary.json"
+    OUTPUT_FILE_RAW = DATA_DIR / f"{query['output_name']}_raw_data.json"
 
     # Initialize API and analyzer
     api = NIHReporterAPI()

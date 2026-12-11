@@ -8,7 +8,7 @@ corresponding PMCIDs (PubMed Central IDs) for open-access full-text articles.
 Usage:
     python fetch_pmcids.py [pmids_file]
 
-Default input: data/grant_publications_pmids.json
+Default input: data/nih_grants_publications_pmids.json
 """
 
 import requests
@@ -205,7 +205,7 @@ def save_results(pmcids_by_project: Dict[str, Dict[str, str]], output_file: str)
 def main():
     """Main execution"""
 
-    input_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "grant_publications_pmids.json")
+    input_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "nih_grants_publications_pmids.json")
 
     print(f"Loading PMIDs from {input_file}...")
     try:
@@ -229,7 +229,13 @@ def main():
     print_summary(pmids_by_project, pmcids_by_project)
 
     # Save results
-    output_file = str(DATA_DIR / "grant_publications_pmcids.json")
+    # <name>_publications_pmids.json -> <name>_publications_pmcids.json
+    in_name = Path(input_file).name
+    if in_name.endswith("_pmids.json"):
+        out_name = in_name[: -len("_pmids.json")] + "_pmcids.json"
+    else:
+        out_name = Path(input_file).stem + "_pmcids.json"
+    output_file = str(DATA_DIR / out_name)
     save_results(pmcids_by_project, output_file)
 
     print()

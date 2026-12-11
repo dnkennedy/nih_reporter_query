@@ -429,6 +429,41 @@ def run_validation_against_saved_data():
         return None
 
 
+class TestLoadQuery:
+    """Tests for the query definition file loader"""
+
+    def _write(self, tmp_path, content):
+        f = tmp_path / "q.json"
+        f.write_text(json.dumps(content))
+        return f
+
+    def test_valid_query_with_default_group_by(self, tmp_path):
+        from nih_reporter_query import load_query
+        q = load_query(self._write(tmp_path, {"search_text": "x", "fiscal_years": [2024]}))
+        assert q["group_by"] == "funding"
+
+    def test_missing_field_raises(self, tmp_path):
+        from nih_reporter_query import load_query
+        with pytest.raises(ValueError, match="fiscal_years"):
+            load_query(self._write(tmp_path, {"search_text": "x"}))
+
+    def test_invalid_group_by_raises(self, tmp_path):
+        from nih_reporter_query import load_query
+        with pytest.raises(ValueError, match="group_by"):
+            load_query(self._write(tmp_path, {"search_text": "x", "fiscal_years": [2024], "group_by": "bad"}))
+
+    def test_output_name_default_and_validation(self, tmp_path):
+        from nih_reporter_query import load_query
+        base = {"search_text": "x", "fiscal_years": [2024]}
+        assert load_query(self._write(tmp_path, base))["output_name"] == "nih_grants"
+        with pytest.raises(ValueError, match="output_name"):
+            load_query(self._write(tmp_path, {**base, "output_name": "../evil"}))
+
+    def test_default_query_file_is_valid(self):
+        from nih_reporter_query import load_query, DEFAULT_QUERY_FILE
+        load_query(DEFAULT_QUERY_FILE)
+
+
 if __name__ == "__main__":
     # If run directly, try validation against saved sample
     result = run_validation_against_saved_data()

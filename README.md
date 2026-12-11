@@ -14,9 +14,10 @@ A Python script to query the NIH Reporter API and analyze grant funding by insti
 ## Project Layout
 
 ```
+query.json                  Query definition (search text, years, grouping) - edit this
 nih_reporter_query.py       Step 1: query NIH Reporter for grants  -> data/nih_grants_*.json
-fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/grant_publications_*
-fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/grant_publications_pmcids*
+fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/nih_grants_publications_*
+fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/nih_grants_publications_pmcids*
 tools/                      Optional helpers (analyze_saved_data.py, compare_results.py,
                             download_validation_sample.py)
 tests/                      Test suite and TESTING.md
@@ -51,40 +52,53 @@ python tests/test_nih_reporter_query.py
 
 ### Basic Usage
 
-Run the script with default settings (searches for "neuroimaging" grants in 2024):
+Run with the default query definition (`query.json`, which searches for "neuroimaging" grants in 2024):
 ```
 python nih_reporter_query.py
 ```
 
 ### Customize Your Search
 
-Edit the configuration section in `main()` function (nih_reporter_query.py, `main()`):
+Edit `query.json`, or copy it and pass your copy as an argument:
 
-```python
-# Configuration
-SEARCH_TEXT = "neuroimaging"  # Change to your search term
-FISCAL_YEARS = [2024]          # Change to desired year(s)
-GROUP_BY = "funding"            # Options: "funding" or "administering"
-OUTPUT_FILE_SUMMARY = "nih_grants_summary.json"
-OUTPUT_FILE_RAW = "nih_grants_raw_data.json"
+```
+python nih_reporter_query.py my_query.json
 ```
 
-#### Grouping Options
+```json
+{
+  "search_text": "neuroimaging",
+  "fiscal_years": [2024],
+  "group_by": "funding",
+  "output_name": "nih_grants"
+}
+```
 
-- **`GROUP_BY = "funding"`** (default) - Groups by Funding IC(s)
+- `search_text` - search term (required)
+- `fiscal_years` - list of years, e.g. `[2023, 2024]` (required)
+- `group_by` - `"funding"` (default) or `"administering"`
+- `output_name` - base name for the output files (default `"nih_grants"`). The query writes `data/<output_name>_raw_data.json` and `data/<output_name>_summary.json`. Use a different name per query so results aren't overwritten.
+
+Later steps name their outputs after the file you give them, so a named query stays separate all the way through:
+
+```
+python nih_reporter_query.py asthma.json            # output_name "asthma"
+python fetch_grant_publications.py data/asthma_raw_data.json
+python fetch_pmcids.py data/asthma_publications_pmids.json
+```
+
+#### `group_by` options
+
+- **`"funding"`** (default) - Groups by Funding IC(s)
   - Shows which institutes provide the money
   - Grants can appear under multiple ICs if multi-funded
   - Matches how funding is actually distributed
 
-- **`GROUP_BY = "administering"`** - Groups by Administering IC
+- **`"administering"`** - Groups by Administering IC
   - Shows which institute manages the grant administratively
   - Each grant appears under exactly one IC
   - Matches NIH Reporter web interface default view
 
-You can also search multiple years:
-```python
-FISCAL_YEARS = [2023, 2024]
-```
 
 ### Output
 
@@ -139,7 +153,7 @@ After collecting grant data, you can fetch associated publications and PMIDs/PMC
 ### Step 1: Fetch Publications
 
 ```
-python fetch_grant_publications.py
+python fetch_grant_publications.py [data/<output_name>_raw_data.json]
 ```
 
 This script:
@@ -148,10 +162,10 @@ This script:
 - Extracts PMIDs for publications
 - Generates summary statistics
 - Creates multiple output files:
-  - `data/grant_publications_detailed.json` - Full publication data
-  - `data/grant_publications_pmids.json` - PMID lists by project
-  - `data/grant_publications_summary.json` - Summary statistics
-  - `data/grant_publications_counts.csv` - CSV for easy analysis
+  - `data/nih_grants_publications_detailed.json` - Full publication data
+  - `data/nih_grants_publications_pmids.json` - PMID lists by project
+  - `data/nih_grants_publications_summary.json` - Summary statistics
+  - `data/nih_grants_publications_counts.csv` - CSV for easy analysis
 
 **Options:**
 - Process all projects (may take time due to rate limiting)
@@ -162,17 +176,17 @@ This script:
 ### Step 2: Fetch PMCIDs (Optional)
 
 ```
-python fetch_pmcids.py
+python fetch_pmcids.py [data/<output_name>_publications_pmids.json]
 ```
 
 This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access articles:
-- Reads PMID lists from `data/grant_publications_pmids.json`
+- Reads PMID lists from `data/nih_grants_publications_pmids.json`
 - Uses NCBI E-utilities ID converter API
 - Processes in batches (200 PMIDs per request)
 - Returns PMCIDs only for open-access articles (~30-40% typically)
 - Creates output files:
-  - `data/grant_publications_pmcids.json` - PMID→PMCID mapping by project
-  - `data/grant_publications_pmcids_list.txt` - Tab-separated list
+  - `data/nih_grants_publications_pmcids.json` - PMID→PMCID mapping by project
+  - `data/nih_grants_publications_pmcids_list.txt` - Tab-separated list
 
 **Rate limiting:** ~3 requests per second (NCBI API guideline)
 
@@ -183,7 +197,7 @@ This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access arti
 After running the main script, you can perform additional analyses on the saved raw data without querying the API again:
 
 ```
-python tools/analyze_saved_data.py
+python tools/analyze_saved_data.py [data/<output_name>_raw_data.json]
 ```
 
 This example script demonstrates various analyses:
