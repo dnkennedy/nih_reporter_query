@@ -1,0 +1,6 @@
+{
+  "search_text": "neuroimaging",
+  "fiscal_years": [2024],
+  "group_by": "funding",
+  "output_name": "nih_grants_neuroimaging_2024"
+}

@@ -14,7 +14,7 @@ A Python script to query the NIH Reporter API and analyze grant funding by insti
 ## Project Layout
 
 ```
-query.json                  Query definition (search text, years, grouping) - edit this
+queries/                    Query definition files (search text, years, grouping, output name)
 nih_reporter_query.py       Step 1: query NIH Reporter for grants  -> data/nih_grants_*.json
 fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/nih_grants_publications_*
 fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/nih_grants_publications_pmcids*
@@ -24,7 +24,7 @@ tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
 
-Run the three numbered steps from the project root, in order. All outputs are written to `data/`.
+Add a query file for each search you run, and commit it so the query is reproducible. Run the three numbered steps from the project root, in order. All outputs are written to `data/`.
 
 ## Installation
 
@@ -52,17 +52,17 @@ python tests/test_nih_reporter_query.py
 
 ### Basic Usage
 
-Run with the default query definition (`query.json`, which searches for "neuroimaging" grants in 2024):
+Run with the default query definition (`queries/default.json`, which searches for "neuroimaging" grants in 2024):
 ```
 python nih_reporter_query.py
 ```
 
 ### Customize Your Search
 
-Edit `query.json`, or copy it and pass your copy as an argument:
+Edit `queries/default.json`, or copy it to a new file in `queries/` and pass that as an argument:
 
 ```
-python nih_reporter_query.py my_query.json
+python nih_reporter_query.py queries/my_query.json
 ```
 
 ```json
@@ -82,7 +82,7 @@ python nih_reporter_query.py my_query.json
 Later steps name their outputs after the file you give them, so a named query stays separate all the way through:
 
 ```
-python nih_reporter_query.py asthma.json            # output_name "asthma"
+python nih_reporter_query.py queries/asthma.json            # output_name "asthma"
 python fetch_grant_publications.py data/asthma_raw_data.json
 python fetch_pmcids.py data/asthma_publications_pmids.json
 ```

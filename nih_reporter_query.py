@@ -337,7 +337,7 @@ def save_to_json(summary: Dict, filename: str):
     print(f"\nData saved to {filename}")
 
 
-DEFAULT_QUERY_FILE = Path(__file__).resolve().parent / "query.json"
+DEFAULT_QUERY_FILE = Path(__file__).resolve().parent / "queries" / "default.json"
 
 
 def load_query(path) -> Dict:
@@ -365,7 +365,7 @@ def main():
     """Main execution function.
 
     Usage: python nih_reporter_query.py [query_file.json]
-    Defaults to query.json next to this script.
+    Defaults to queries/default.json.
     """
     query_file = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_QUERY_FILE
     query = load_query(query_file)
