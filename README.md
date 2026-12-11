@@ -25,7 +25,8 @@ tools/                      Optional helpers (analyze_saved_data.py, compare_res
                             list_grants.py, show_summary.py,
                             publications_per_funding.py, pmc_term_fraction.py,
                             pmc_term_grant_funding.py,
-                            plot_term_grant_funding.py, pmc_mentions_by_ic.py)
+                            plot_term_grant_funding.py, pmc_mentions_by_ic.py,
+                            build_report.py [+ report_template.html])
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
@@ -240,6 +241,17 @@ python tools/pmc_mentions_by_ic.py --grants-raw data/<output_name>_raw_data.json
 ```
 
 For each institute it reports how many of the papers linked to its grants have readable text and a mention, what share of those mention the term as a URL, as a written name, as NITRC-IR, or in the Methods section, and the most-named NITRC projects. `--grants-raw` limits it to the grants in one of your queries, `--ics ALL` shows every institute, and `--csv` / `--grants-csv` save the institute table and a per-grant list.
+
+## One Combined Report
+
+To see all the summary results together on one page:
+
+```
+python tools/build_report.py
+open data/pmc_nitrc_report.html
+```
+
+Builds a single self-contained HTML report (works offline, follows light/dark mode, hover tooltips, a "Show tables" toggle per section) from the saved files, with no network access. It covers your query's grants (funding, publications, the share with a paper mentioning the term), the Blueprint institutes, how the term is mentioned, and how that differs by institute. Options: `--raw` and `--pmc` to point at a different query or search, `--out` for the file name, and `--png` for a full-page image. It needs every earlier step to have been run (see the messages it prints if a file is missing). The page layout is in `tools/report_template.html`.
 
 ## All Grants Linked to a Term's Papers, by Funding Institute (e.g. Blueprint)
 

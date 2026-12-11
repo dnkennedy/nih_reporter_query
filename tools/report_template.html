@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --series:#257de0; --hover:rgba(11,11,11,0.05); --border:rgba(11,11,11,0.10); }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#0b0b0b; --surface:#191919;
+  --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747; --series:#338ced;
+  --hover:rgba(255,255,255,0.06); --border:rgba(255,255,255,0.10); } }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+header.top { max-width:1180px; margin:0 auto; padding:34px 24px 6px; }
+h1 { font-size:26px; font-weight:600; margin:0 0 4px; letter-spacing:-0.01em; }
+.lede { color:var(--ink2); margin:0; max-width:90ch; }
+nav { position:sticky; top:0; z-index:5; background:var(--page); border-bottom:1px solid var(--border); margin-top:18px; }
+nav .in { max-width:1180px; margin:0 auto; padding:8px 24px; display:flex; gap:6px; flex-wrap:wrap; }
+nav a { color:var(--ink2); text-decoration:none; font-size:13px; padding:4px 10px; border-radius:6px; }
+nav a:hover { background:var(--hover); color:var(--ink); }
+main { max-width:1180px; margin:0 auto; padding:20px 24px 60px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:22px; }
+.kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+.kpi .l { color:var(--ink2); font-size:12px; }
+.kpi .v { font-size:26px; font-weight:600; letter-spacing:-0.01em; line-height:1.2; }
+.kpi .s { color:var(--ink2); font-size:12px; }
+section { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px 26px 18px;
+  margin-bottom:22px; scroll-margin-top:60px; }
+h2 { font-size:18px; font-weight:600; margin:0 0 4px; }
+h3 { font-size:14px; font-weight:600; margin:0 0 2px; }
+.sub { color:var(--ink2); font-size:12px; margin:0 0 8px; }
+.take { margin:0 0 14px; max-width:100ch; }
+.toolbar { display:flex; justify-content:flex-end; margin:-4px 0 4px; }
+button { font:inherit; font-size:12px; color:var(--ink); background:transparent; border:1px solid var(--axis);
+  border-radius:6px; padding:4px 10px; cursor:pointer; }
+button:hover { background:var(--hover); }
+.cols, .row { display:grid; grid-template-columns:var(--label-w,64px) repeat(var(--ncol,4),minmax(0,1fr)); column-gap:22px; }
+.cols { align-items:end; padding-bottom:8px; border-bottom:1px solid var(--axis); }
+.cols .h { font-weight:600; font-size:13px; }
+.cols .u { color:var(--ink2); font-size:12px; }
+.key { display:inline-block; width:12px; height:0; border-top:2px solid var(--ink); vertical-align:middle; margin-right:5px; }
+.row { align-items:center; height:30px; border-radius:4px; outline-offset:-2px; }
+.row:hover, .row:focus-visible { background:var(--hover); }
+.name { font-weight:600; font-size:13px; padding-left:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row.muted .name { color:var(--ink2); font-weight:500; }
+.track { position:relative; height:30px; border-left:1px solid var(--axis); }
+.bar { position:absolute; left:0; top:8px; height:14px; background:var(--series); border-radius:0 4px 4px 0; }
+.row.muted .bar { opacity:.38; }
+.val { position:absolute; top:0; z-index:1; line-height:30px; font-size:12px; white-space:nowrap; padding-left:6px;
+  text-shadow:0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface); }
+.row.muted .val { color:var(--ink2); }
+.ref { position:absolute; top:0; bottom:0; width:0; border-left:2px solid var(--ink); opacity:.55; }
+.tablewrap { display:none; overflow-x:auto; }
+section.show-table .grid { display:none; }
+section.show-table .tablewrap { display:block; }
+table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-bottom:10px; }
+th, td { text-align:right; padding:5px 8px; border-bottom:1px solid var(--grid); }
+th:first-child, td:first-child { text-align:left; font-weight:600; }
+th { color:var(--ink2); font-weight:500; }
+.notes { color:var(--ink2); font-size:12px; margin-top:14px; max-width:110ch; }
+.notes p { margin:0 0 4px; }
+.triple { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin-bottom:26px; }
+.dual { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px; }
+#tip { position:fixed; pointer-events:none; z-index:20; background:var(--surface); color:var(--ink);
+  border:1px solid var(--axis); border-radius:8px; padding:8px 10px; font-size:12px; display:none;
+  box-shadow:0 4px 14px rgba(0,0,0,.18); min-width:200px; max-width:340px; }
+#tip .t { font-weight:600; margin-bottom:4px; }
+#tip .r { display:flex; justify-content:space-between; gap:18px; }
+#tip .r span:first-child { color:var(--ink2); }
+#tip .r b { font-weight:600; text-align:right; }
+footer { max-width:1180px; margin:0 auto; padding:0 24px 40px; color:var(--ink2); font-size:12px; }
+.static nav { position:static; }
+.static .toolbar { display:none; }
+@media (max-width:900px) { .triple, .dual { grid-template-columns:1fr; } }
+</style></head>
+<body>
+<header class="top">
+  <h1 id="title"></h1>
+  <p class="lede" id="lede"></p>
+</header>
+<nav><div class="in" id="nav"></div></nav>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div id="sections"></div>
+</main>
+<footer id="footer"></footer>
+<div id="tip" role="tooltip"></div>
+<script>
+const DATA = __DATA__;
+if (location.hash === '#static') document.body.classList.add('static');
+const fmtInt = new Intl.NumberFormat('en-US');
+const int = v => fmtInt.format(Math.round(v));
+const money = v => v >= 1e9 ? '$' + (v/1e9).toFixed(1) + 'B' : v >= 1e7 ? '$' + (v/1e6).toFixed(0) + 'M' : v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : '$' + Math.round(v/1e3) + 'K';
+const moneyFull = v => '$' + fmtInt.format(Math.round(v));
+const pct = v => v.toFixed(1) + '%';
+const d1 = v => v.toFixed(1);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const term = DATA.term;
+
+// ---- tooltip -------------------------------------------------------------
+const tip = document.getElementById('tip');
+function showTip(title, items, x, y) {
+  tip.replaceChildren(el('div', 't', title));
+  items.forEach(([a, b]) => { const r = el('div', 'r'); r.append(el('span', null, a), el('b', null, b)); tip.append(r); });
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 16, window.innerWidth - w - 8) + 'px';
+  tip.style.top = Math.min(Math.max(y - h / 2, 8), window.innerHeight - h - 8) + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+
+// ---- the one chart form used everywhere: rows of horizontal bars ------------------
+// cfg: rows, labelKey, labelW, cols [{key,title,unit,fmt,ref,refLabel,max}], tip(row)->[[label,value]], muted(row), table [[header, fn]]
+const BAR_SPAN = 0.74;
+function renderGrid(host, cfg) {
+  const grid = el('div', 'grid');
+  grid.style.setProperty('--label-w', (cfg.labelW || 64) + 'px');
+  grid.style.setProperty('--ncol', cfg.cols.length);
+  const head = el('div', 'cols'); head.append(el('div'));
+  cfg.cols.forEach(c => {
+    const h = el('div'); h.append(el('div', 'h', c.title));
+    const u = el('div', 'u');
+    if (c.ref != null) { u.append(el('span', 'key'), document.createTextNode(`${c.unit} · ${c.refLabel || 'all'}: ${c.fmt(c.ref)}`)); }
+    else u.textContent = c.unit || '';
+    h.append(u); head.append(h);
+  });
+  grid.append(head);
+  const maxes = cfg.cols.map(c => c.max != null ? c.max : Math.max(...cfg.rows.map(r => r[c.key]), 1e-9));
+  cfg.rows.forEach(r => {
+    const row = el('div', 'row' + (cfg.muted && cfg.muted(r) ? ' muted' : ''));
+    row.tabIndex = 0;
+    const label = String(r[cfg.labelKey]);
+    row.append(el('div', 'name', label)); row.firstChild.title = label;
+    cfg.cols.forEach((c, i) => {
+      const tr = el('div', 'track');
+      const w = Math.max(r[c.key], 0) / maxes[i] * BAR_SPAN * 100;
+      const bar = el('div', 'bar'); bar.style.width = w + '%';
+      const val = el('div', 'val', c.fmt(r[c.key])); val.style.left = w + '%';
+      tr.append(bar, val);
+      if (c.ref != null) { const ref = el('div', 'ref'); ref.style.left = (c.ref / maxes[i] * BAR_SPAN * 100) + '%'; tr.append(ref); }
+      row.append(tr);
+    });
+    if (cfg.tip) {
+      row.addEventListener('pointermove', e => showTip(label, cfg.tip(r), e.clientX, e.clientY));
+      row.addEventListener('pointerleave', hideTip);
+      row.addEventListener('focus', () => { const b = row.getBoundingClientRect(); showTip(label, cfg.tip(r), b.left + b.width / 2, b.top + b.height / 2); });
+      row.addEventListener('blur', hideTip);
+    }
+    row.setAttribute('aria-label', label + ': ' + cfg.cols.map(c => `${c.title} ${c.unit || ''} ${c.fmt(r[c.key])}`).join(', '));
+    grid.append(row);
+  });
+  host.append(grid);
+
+  // table twin: every value reachable without a pointer
+  const wrap = el('div', 'tablewrap'); const table = el('table'); const hr = el('tr');
+  const tcols = cfg.table || cfg.cols.map(c => [c.title + (c.unit ? ' (' + c.unit + ')' : ''), r => c.fmt(r[c.key])]);
+  hr.append(el('th', null, cfg.labelHead || 'Institute')); tcols.forEach(([h]) => hr.append(el('th', null, h))); table.append(hr);
+  cfg.rows.forEach(r => { const tr = el('tr'); tr.append(el('td', null, String(r[cfg.labelKey])));
+    tcols.forEach(([, f]) => tr.append(el('td', null, String(f(r))))); table.append(tr); });
+  wrap.append(table); host.append(wrap);
+}
+
+function makeSection(id, title, sec, build) {
+  const s = el('section'); s.id = id;
+  s.append(el('h2', null, title), el('p', 'take', sec.take));
+  const tb = el('div', 'toolbar'); const btn = el('button', null, 'Show tables'); btn.type = 'button';
+  btn.addEventListener('click', () => { const on = s.classList.toggle('show-table'); btn.textContent = on ? 'Show charts' : 'Show tables'; });
+  tb.append(btn); s.append(tb);
+  build(s);
+  const notes = el('div', 'notes'); (sec.notes || []).filter(Boolean).forEach(t => notes.append(el('p', null, t)));
+  s.append(notes);
+  document.getElementById('sections').append(s);
+}
+
+// ---- header, KPIs, nav ------------------------------------------------------------
+document.getElementById('title').textContent = `${term} and NIH-funded neuroimaging`;
+document.getElementById('lede').textContent =
+  `How papers that mention ${term} relate to NIH grants and institutes: your query (${DATA.query}), the grants Reporter links to the ${term} papers, and how ${term} is mentioned in them. ` +
+  `Built ${DATA.generated} from the saved analysis files; the PMC search was run ${DATA.searched}.`;
+DATA.kpis.forEach(([l, v, s]) => { const t = el('div', 'kpi'); t.append(el('div', 'l', l), el('div', 'v', v), el('div', 's', s)); document.getElementById('kpis').append(t); });
+const NAV = [['neuro', 'Your grants'], ['hit', `Grants with a ${term} paper`], ['blueprint', 'Blueprint institutes'], ['mentions', 'How it is mentioned'], ['byic', 'Mentions by institute']];
+NAV.forEach(([id, t]) => { const a = el('a', null, t); a.href = '#' + id; document.getElementById('nav').append(a); });
+
+// ---- 1. your grants ------------------------------------------------------------
+makeSection('neuro', `1. Your grants: funding and publications by institute`, DATA.s1, s => {
+  s.append(el('p', 'sub', `${DATA.query}. Institutes ordered by funding; the line marks the overall rate; faded rows have fewer than 10 grants.`));
+  renderGrid(s, {
+    rows: DATA.s1.rows, labelKey: 'ic', muted: r => r.grants < 10,
+    cols: [{key: 'cost', title: 'Funding', unit: 'FY, institute’s share', fmt: money},
+           {key: 'pubs', title: 'Publications', unit: 'linked to those grants', fmt: int},
+           {key: 'rate', title: 'Publications per $100M', unit: 'of funding', fmt: v => int(v), ref: DATA.s1.overall_rate}],
+    tip: r => [['Grants', int(r.grants)], ['Funding', moneyFull(r.cost)], ['Publications', int(r.pubs)], ['Per $100M', int(r.rate)]],
+    table: [['Grants', r => int(r.grants)], ['Funding', r => moneyFull(r.cost)], ['Publications', r => int(r.pubs)], ['Pubs per $100M', r => int(r.rate)]]});
+});
+
+// ---- 2. your grants with a term paper ------------------------------------------------
+makeSection('hit', `2. Your grants with a paper that mentions ${term}`, DATA.s2, s => {
+  s.append(el('p', 'sub', `Share of each institute's grants, and of its funding, in grants with a linked paper that mentions ${term}. Faded rows have fewer than 10 grants.`));
+  renderGrid(s, {
+    rows: DATA.s2.rows, labelKey: 'ic', muted: r => r.grants < 10,
+    cols: [{key: 'grants', title: 'Grants', unit: 'in your query', fmt: int},
+           {key: 'hits', title: `With a ${term} paper`, unit: 'grants', fmt: int},
+           {key: 'pct_grants', title: '% of grants', unit: 'with a paper', fmt: pct, ref: DATA.s2.overall_pct_grants},
+           {key: 'pct_cost', title: '% of funding', unit: 'in those grants', fmt: pct, ref: DATA.s2.overall_pct_cost}],
+    tip: r => [['Grants', int(r.grants)], [`With a ${term} paper`, int(r.hits)], ['Funding', moneyFull(r.cost)], ['Funding in those grants', moneyFull(r.hit_cost)], [`${term} papers`, int(r.papers)]],
+    table: [['Grants', r => int(r.grants)], ['With a paper', r => int(r.hits)], ['% of grants', r => pct(r.pct_grants)],
+            ['Funding', r => moneyFull(r.cost)], ['Hit funding', r => moneyFull(r.hit_cost)], ['% of funding', r => pct(r.pct_cost)], ['Papers', r => int(r.papers)]]});
+});
+
+// ---- 3. Blueprint --------------------------------------------------------------------
+makeSection('blueprint', `3. All grants linked to ${term} papers: the Blueprint institutes`, DATA.s3, s => {
+  s.append(el('p', 'sub', `Grants funded by each Blueprint institute (any year) that Reporter links to a paper mentioning ${term}. Ordered by papers; a grant or paper can count under several institutes.`));
+  renderGrid(s, {
+    rows: DATA.s3.rows, labelKey: 'ic',
+    cols: [{key: 'papers', title: 'Papers', unit: 'linked to the institute’s grants', fmt: int},
+           {key: 'total_funding', title: 'Total funding', unit: 'all institutes, all years', fmt: money},
+           {key: 'rate_total', title: 'Papers per $100M', unit: 'of total funding', fmt: d1, ref: DATA.s3.overall.rate_total},
+           {key: 'rate_ic', title: 'Papers per $100M', unit: 'of its own funding', fmt: d1, ref: DATA.s3.overall.rate_ic}],
+    tip: r => [['Grants', int(r.grants)], ['Papers', int(r.papers)], [`${r.ic} funding`, moneyFull(r.ic_funding)], ['Total funding', moneyFull(r.total_funding)],
+               ['Papers/$100M (total)', d1(r.rate_total)], ['Papers/$100M (own)', d1(r.rate_ic)]],
+    table: [['Grants', r => int(r.grants)], ['Papers', r => int(r.papers)], ['Own funding', r => moneyFull(r.ic_funding)], ['Total funding', r => moneyFull(r.total_funding)],
+            ['Papers/$100M (own)', r => d1(r.rate_ic)], ['Papers/$100M (total)', r => d1(r.rate_total)]]});
+});
+
+// ---- 4. how it is mentioned -------------------------------------------------------------
+makeSection('mentions', `4. How ${term} is mentioned`, DATA.s4, s => {
+  s.append(el('p', 'sub', `${int(DATA.s4.n_mentions)} mentions in ${int(DATA.s4.n_with_mention)} papers. Bars are shares of all mentions (sections: of mentions in the main text and back matter).`));
+  const triple = el('div', 'triple');
+  [['Where in the paper', DATA.s4.location], ['Which section', DATA.s4.section], ['In what form', DATA.s4.form]].forEach(([t, rows]) => {
+    const box = el('div'); box.append(el('h3', null, t));
+    renderGrid(box, {rows, labelKey: 'name', labelW: 140, labelHead: t,
+      cols: [{key: 'pct', title: '', unit: '', fmt: pct}], tip: r => [['Mentions', int(r.count)], ['Share', pct(r.pct)]],
+      table: [['Mentions', r => int(r.count)], ['Share', r => pct(r.pct)]]});
+    triple.append(box);
+  });
+  s.append(triple);
+  const box = el('div'); box.append(el('h3', null, 'Most-named NITRC projects'), el('p', 'sub', `Papers whose text links to the project, of ${int(DATA.s4.n_projects)} named in URLs.`));
+  renderGrid(box, {rows: DATA.s4.projects, labelKey: 'name', labelW: 150, labelHead: 'Project',
+    cols: [{key: 'count', title: '', unit: '', fmt: int}], tip: r => [['Papers', int(r.count)]], table: [['Papers', r => int(r.count)]]});
+  s.append(box);
+});
+
+// ---- 5. mentions by institute ----------------------------------------------------------------
+makeSection('byic', `5. How ${term} is mentioned, by institute`, DATA.s5, s => {
+  const a = DATA.s5.all;
+  s.append(el('p', 'sub', `Among papers linked to each Blueprint institute's grants that have a detected mention. The line marks all ${int(a.papers)} ${term} papers.`));
+  renderGrid(s, {
+    rows: DATA.s5.rows, labelKey: 'ic',
+    cols: [{key: 'pct_url', title: 'Link to a NITRC page', unit: '% of papers', fmt: pct, ref: a.pct_url, max: 100},
+           {key: 'pct_name', title: 'Name in the text', unit: '% of papers', fmt: pct, ref: a.pct_name},
+           {key: 'pct_ir', title: 'NITRC-IR mentioned', unit: '% of papers', fmt: pct, ref: a.pct_ir},
+           {key: 'pct_methods', title: 'In Methods', unit: '% of papers', fmt: pct, ref: a.pct_methods, max: 100}],
+    tip: r => [['Papers', int(r.papers)], ['Full text read', int(r.text)], ['With a mention', int(r.with_mention)], ['Top projects', r.top_projects.slice(0, 3).join(', ')]],
+    table: [['Papers', r => int(r.papers)], ['With a mention', r => int(r.with_mention)], ['% URL', r => pct(r.pct_url)], ['% name', r => pct(r.pct_name)],
+            ['% NITRC-IR', r => pct(r.pct_ir)], ['% Methods', r => pct(r.pct_methods)], ['Top projects', r => r.top_projects.slice(0, 3).join(', ')]]});
+});
+
+document.getElementById('footer').textContent =
+  'All figures are computed from the saved analysis files; nothing here is fetched live. Publications are all-time per core project while dollars are per fiscal year or summed across years as labelled.';
+</script></body></html>
