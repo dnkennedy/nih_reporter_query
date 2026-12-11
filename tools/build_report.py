@@ -11,13 +11,15 @@ Needs everything the individual tools need (all in data/):
     - the PMC term search                          (search_pmc.py)
     - the grant/funding lookups for those papers   (tools/pmc_term_grant_funding.py)
     - the extracted mentions                       (fetch_pmc_mentions.py)
+    - the per-year article counts                  (tools/plot_term_by_year.py)
 
 Sections of the report:
-    1. Your grants: funding, publications and publications per $100M by institute
-    2. Your grants with a paper that mentions the term, by institute
-    3. All grants linked to the term's papers: the Blueprint institutes
-    4. How the term is mentioned: where, how, and which NITRC projects
-    5. How it is mentioned in papers linked to each Blueprint institute's grants
+    1. Your query: funding by institute (its fiscal year(s) only)
+    2. The term in the literature: PMC articles per year
+    3. Your grants with a paper that mentions the term, by institute
+    4. All grants linked to the term's papers: the Blueprint institutes
+    5. How the term is mentioned: where, how, and which NITRC projects
+    6. How it is mentioned in papers linked to each Blueprint institute's grants
 
 Everything is computed from the saved files (no network access). The output is one HTML
 file with the data embedded; it works offline, follows light/dark mode, and every chart has
@@ -36,8 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from nih_reporter_query import DATA_DIR, GrantAnalyzer
-from fetch_grant_publications import derive_core_project_num
+from nih_reporter_query import DATA_DIR
 from fetch_pmc_mentions import load_done
 import publications_per_funding as ppf
 import pmc_term_fraction as ptf
@@ -54,43 +55,64 @@ def ranked(counter, total, top=None):
     return [{"name": k, "count": v, "pct": 100.0 * v / total} for k, v in counter.most_common(top)]
 
 
-def build_sections(raw, pmids_by_project, pmc, links, funding, mention_recs, term_label=None):
+def year_section(year_data, term):
+    """Articles per publication year, from the cache written by plot_term_by_year.py."""
+    counts = {int(y): c for y, c in year_data["counts"].items()}
+    years = sorted(counts)
+    vals = [counts[y] for y in years]
+    partial = years[-1] if years[-1] == date.today().year else None
+    full = [y for y in years if y != partial]
+    peak_y = max(years, key=lambda y: counts[y])
+    first_y = next(y for y in years if counts[y] > 0)
+    after = [counts[y] for y in full if y > peak_y]
+    if after:
+        trend = f"; since then it has stayed between {min(after):,} and {max(after):,} a year"
+    else:
+        trend = ", and is still rising" if peak_y == years[-1] or peak_y == full[-1] else ""
+    shown = sum(vals)
+    return {"years": years, "counts": vals, "partial_year": partial, "total": year_data["total"],
+            "take": (f"{term} articles first appear in {first_y} and grow to a peak of {counts[peak_y]:,} in {peak_y}{trend}. "
+                     f"{shown:,} articles were published {years[0]}-{years[-1]}."),
+            "notes": [f"Counts are PMC full-text search hits by publication date. {shown:,} of the {year_data['total']:,} total hits fall in "
+                      f"{years[0]}-{years[-1]}; the other {year_data['total'] - shown:,} were published earlier or have no usable date "
+                      f"(searched {year_data['fetched']}).",
+                      f"{partial} is drawn faded: articles reach PMC some time after publication, so the latest year is usually incomplete." if partial else ""]}
+
+
+def build_sections(raw, pmids_by_project, pmc, links, funding, mention_recs, year_data):
     """Assemble everything the page shows. Pure function of the loaded data."""
     term = pmc.get("term", "term")
     projects = raw["projects"]
     out = {"term": term, "query": f"'{raw.get('search_text')}', FY {', '.join(map(str, raw.get('fiscal_years', [])))}",
            "generated": date.today().isoformat(), "searched": pmc.get("searched")}
 
-    # ---- 1. the user's grants: funding, publications, publications per $100M
-    rows1, st1 = ppf.compute(projects, pmids_by_project, "funding")
-    s1 = []
-    for ic, r in rows1.items():
-        s1.append({"ic": ic, "grants": r["grants"], "cost": r["cost"], "pubs": r["pubs"],
-                   "rate": ppf.rate(r, 1e8)})
-    s1.sort(key=lambda r: -r["cost"])
-    tot_cost = sum(r["cost"] for r in s1)
-    tot_pubs = sum(r["pubs"] for r in s1)
-    core_pubs = defaultdict(set)
-    for num, pm in pmids_by_project.items():
-        core = derive_core_project_num(num)
-        if core:
-            core_pubs[core].update(pm)
-    sizes = sorted((len(v) for v in core_pubs.values()), reverse=True)
-    top50 = sum(sizes[:50]) / sum(sizes) if sum(sizes) else 0
-    best = max(s1, key=lambda r: r["rate"] if r["cost"] > 1e7 else 0)
+    # ---- 1. your query: funding by institute (the query's fiscal year(s) only)
+    by_ic = defaultdict(lambda: {"awards": 0, "cost": 0.0})
+    for p in projects:
+        for ic, amt in ppf.ic_dollars(p, "funding").items():
+            if amt > 0:
+                by_ic[ic]["awards"] += 1
+                by_ic[ic]["cost"] += amt
+    total = sum(r["cost"] for r in by_ic.values())
+    s1 = sorted(({"ic": ic, "awards": r["awards"], "cost": r["cost"], "share": 100.0 * r["cost"] / total}
+                 for ic, r in by_ic.items()), key=lambda r: -r["cost"])
+    top3 = s1[:3]
+    fy = ", ".join(map(str, raw.get("fiscal_years", [])))
     out["s1"] = {
-        "rows": s1, "overall_rate": tot_pubs / tot_cost * 1e8 if tot_cost else 0,
-        "take": (f"{len(projects):,} awards ({fmt_money(tot_cost)} for the grants with publication data) are linked to "
-                 f"{tot_pubs:,.0f} publications, about {tot_pubs / tot_cost * 1e8:,.0f} per $100M. "
-                 f"{max(s1, key=lambda r: r['cost'])['ic']} holds the most funding; among institutes with over $10M, "
-                 f"{best['ic']} has the most publications per dollar."),
-        "notes": [f"Publications are all-time per core project while dollars are one fiscal year, so these rates are inflated; "
-                  f"read them as a ranking, not as a productivity figure. Just 50 core projects account for {top50:.0%} of all publications.",
-                  f"Large centre grants list the same papers on several cores: the table adds up to {tot_pubs:,.0f} publications "
-                  f"but only {st1['unique_pmids']:,} are unique.",
-                  f"Left out for lack of data: {st1['no_core']} intramural rows with no derivable core project number and "
-                  f"{st1['no_cost']} with no cost. Funding is split between funding institutes in proportion to their dollars."],
+        "rows": s1, "total": total,
+        "take": (f"The {len(projects):,} awards matching your query total {fmt_money(total)} in FY {fy}. "
+                 f"{', '.join(r['ic'] for r in top3[:-1])} and {top3[-1]['ic']} together hold "
+                 f"{sum(r['share'] for r in top3):.0f}% of it; {top3[0]['ic']} alone holds {top3[0]['share']:.0f}% ({fmt_money(top3[0]['cost'])})."),
+        "notes": ["Each institute's figure is its own share of the awards' cost. An award funded by several institutes is split in proportion "
+                  f"to their dollars, so the institutes add up to the total ({fmt_money(total)}) with no double counting.",
+                  "The awards column counts a multi-funded award under every institute that funds it, so it adds up to more than the number of awards. "
+                  "Faded rows have fewer than 10 awards.",
+                  f"The awards are those that match a text search for '{raw.get('search_text')}'; this is a topic search, not an official NIH funding category, "
+                  f"so read the totals as a scale. Only FY {fy} is covered."],
     }
+
+    # ---- 1b. the term in the literature over time
+    out["s_year"] = year_section(year_data, term)
 
     # ---- 2. the user's grants with a paper mentioning the term
     rows2, grants2, st2 = ptf.compute(projects, pmids_by_project, pmc["pmids"], "funding")
@@ -202,15 +224,15 @@ def load_everything(raw_path, pmc_path):
     need = {"raw": raw_path, "pmc": pmc_path,
             "pmids": raw_path.with_name(raw_path.name.replace("_raw_data.json", "_publications_pmids.json")),
             "links": DATA_DIR / f"{stem}_grant_links.json", "funding": DATA_DIR / f"{stem}_grant_funding.json",
-            "mentions": DATA_DIR / f"{stem}_mentions.jsonl"}
+            "mentions": DATA_DIR / f"{stem}_mentions.jsonl", "years": DATA_DIR / f"{stem}_by_year.json"}
     hints = {"raw": "nih_reporter_query.py", "pmc": "search_pmc.py", "pmids": "fetch_grant_publications.py",
              "links": "tools/pmc_term_grant_funding.py", "funding": "tools/pmc_term_grant_funding.py",
-             "mentions": "fetch_pmc_mentions.py"}
+             "mentions": "fetch_pmc_mentions.py", "years": "tools/plot_term_by_year.py"}
     for k, p in need.items():
         if not p.exists():
             raise SystemExit(f"Not found: {p}\nRun {hints[k]} first.")
     return (json.load(open(need["raw"])), json.load(open(need["pmids"])), json.load(open(need["pmc"])),
-            load_links(need["links"]), json.load(open(need["funding"])), list(load_done(need["mentions"]).values()))
+            load_links(need["links"]), json.load(open(need["funding"])), list(load_done(need["mentions"]).values()), json.load(open(need["years"])))
 
 
 def main():
@@ -224,7 +246,8 @@ def main():
     raw_path, pmc_path = Path(args.raw), Path(args.pmc)
     data = build_sections(*load_everything(raw_path, pmc_path))
     out = Path(args.out) if args.out else DATA_DIR / f"{pmc_path.stem}_report.html"
-    template = (Path(__file__).resolve().parent / "report_template.html").read_text()
+    here = Path(__file__).resolve().parent
+    template = (here / "report_template.html").read_text().replace("__YEAR_CHART_JS__", (here / "year_chart.js").read_text())
     payload = json.dumps(data).replace("</", "<\\/")
     out.write_text(template.replace("__DATA__", payload).replace("__TITLE__", f"{data['term']} and NIH-funded neuroimaging: summary of findings"))
     print(f"Report written to {out}\nOpen it in a browser: open {out}")

@@ -24,9 +24,12 @@ def test_sections_build_from_small_data():
                "url": "http://www.nitrc.org/projects/conn", "project": "conn", "hidden_link": False, "context": "..."}
     recs = [{"pmcid": "PMC1", "pmid": "11", "status": "ok", "n_mentions": 1, "mentions": [mention]},
             {"pmcid": "PMC2", "pmid": "31", "status": "no_body", "n_mentions": 0, "mentions": []}]
-    out = build_sections(raw, pmids, pmc, links, funding, recs)
-    for key in ("s1", "s2", "s3", "s4", "s5", "kpis"):
+    year_data = {"term": "NITRC", "fetched": "2026-01-01", "total": 20, "counts": {"2007": 0, "2008": 2, "2009": 9, "2010": 7}}
+    out = build_sections(raw, pmids, pmc, links, funding, recs, year_data)
+    for key in ("s1", "s_year", "s2", "s3", "s4", "s5", "kpis"):
         assert key in out
+    assert out["s_year"]["counts"] == [0, 2, 9, 7] and "peak of 9 in 2009" in out["s_year"]["take"]
+    assert abs(sum(r["cost"] for r in out["s1"]["rows"]) - out["s1"]["total"]) < 1e-6
     assert out["s4"]["projects"][0]["name"] == "conn" and out["s4"]["status"] == {"ok": 1, "no_body": 1}
     json.dumps(out)           # must be serialisable to embed in the page
 

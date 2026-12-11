@@ -26,7 +26,7 @@ tools/                      Optional helpers (analyze_saved_data.py, compare_res
                             publications_per_funding.py, pmc_term_fraction.py,
                             pmc_term_grant_funding.py,
                             plot_term_grant_funding.py, pmc_mentions_by_ic.py,
-                            build_report.py [+ report_template.html],
+                            build_report.py [+ report_template.html, year_chart.js],
                             plot_term_by_year.py)
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
@@ -261,7 +261,7 @@ python tools/build_report.py
 open data/pmc_nitrc_report.html
 ```
 
-Builds a single self-contained HTML report (works offline, follows light/dark mode, hover tooltips, a "Show tables" toggle per section) from the saved files, with no network access. It covers your query's grants (funding, publications, the share with a paper mentioning the term), the Blueprint institutes, how the term is mentioned, and how that differs by institute. Options: `--raw` and `--pmc` to point at a different query or search, `--out` for the file name, and `--png` for a full-page image. It needs every earlier step to have been run (see the messages it prints if a file is missing). The page layout is in `tools/report_template.html`.
+Builds a single self-contained HTML report (works offline, follows light/dark mode, hover tooltips, a "Show tables" toggle per section) from the saved files, with no network access. It covers your query's funding by institute, the term's articles per year, the share of your grants with a paper mentioning the term, the Blueprint institutes, how the term is mentioned, and how that differs by institute. Options: `--raw` and `--pmc` to point at a different query or search, `--out` for the file name, and `--png` for a full-page image. It needs every earlier step to have been run, including `tools/plot_term_by_year.py` for the per-year counts (it names the missing file if one is absent). The page layout is in `tools/report_template.html` and the per-year chart code (shared with `plot_term_by_year.py`) in `tools/year_chart.js`.
 
 ## All Grants Linked to a Term's Papers, by Funding Institute (e.g. Blueprint)
 
