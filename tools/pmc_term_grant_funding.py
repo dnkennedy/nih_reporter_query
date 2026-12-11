@@ -194,12 +194,20 @@ def main():
     print(f"Grants administered by one of them:               {s['bp_admin']:>6,}")
     print(f"Papers linked to at least one such grant:         {s['papers_bp']:>6,}")
     print("\nBy institute (a grant or paper can be counted under several institutes):")
-    print(f"  {'IC':<8} {'Grants':>7} {'Papers':>8} {'IC funding':>18} {'Total funding of grants':>25}")
+    def per100m(papers, dollars):
+        return papers / dollars * 100_000_000 if dollars else 0.0
+
+    print(f"  {'IC':<8} {'Grants':>7} {'Papers':>8} {'IC funding':>16} {'Total funding':>16} "
+          f"{'Papers/$100M (IC)':>18} {'Papers/$100M (total)':>21}")
     for ic, r in sorted(s["per_ic"].items(), key=lambda kv: -kv[1]["papers"]):
-        print(f"  {ic:<8} {r['grants']:>7,} {r['papers']:>8,} ${r['ic_funding']:>16,.0f} ${r['grant_funding']:>23,.0f}")
-    print(f"  {'UNIQUE':<8} {s['bp']:>7,} {s['papers_bp']:>8,} ${s['bp_ic_funding']:>16,.0f} ${s['bp_grant_funding']:>23,.0f}")
+        print(f"  {ic:<8} {r['grants']:>7,} {r['papers']:>8,} ${r['ic_funding']:>14,.0f} ${r['grant_funding']:>14,.0f} "
+              f"{per100m(r['papers'], r['ic_funding']):>18.1f} {per100m(r['papers'], r['grant_funding']):>21.1f}")
+    print(f"  {'UNIQUE':<8} {s['bp']:>7,} {s['papers_bp']:>8,} ${s['bp_ic_funding']:>14,.0f} ${s['bp_grant_funding']:>14,.0f} "
+          f"{per100m(s['papers_bp'], s['bp_ic_funding']):>18.1f} {per100m(s['papers_bp'], s['bp_grant_funding']):>21.1f}")
     print("\n  IC funding = that institute's own dollars on those grants; Total funding = all institutes' dollars on them.")
     print("  UNIQUE row: each grant and paper counted once; IC funding is summed over the listed institutes.")
+    print("  Papers/$100M (IC) divides by the institute's own dollars, so it is inflated for institutes that are")
+    print("  minor co-funders of big grants; Papers/$100M (total) divides by all dollars on the same grants.")
     print("  Dollars are summed over every fiscal year in Reporter (subprojects excluded, to avoid double counting).")
     if "OBSSR" in args.ics:
         print("\nNote: OBSSR funding is reported by Reporter as 'OD', so it is not counted here.")
