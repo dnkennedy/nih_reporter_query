@@ -2,12 +2,17 @@
 """
 Unit tests for nih_reporter_query.py
 
-Run with: pytest test_nih_reporter_query.py -v
-Or: python -m pytest test_nih_reporter_query.py -v
+Run from the project root with: pytest -v
 """
 
+import sys
 import pytest
 import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+DATA_DIR = ROOT / "data"
 from unittest.mock import Mock, patch, mock_open
 from nih_reporter_query import NIHReporterAPI, GrantAnalyzer
 
@@ -361,7 +366,7 @@ def run_validation_against_saved_data():
     2. Run: python test_nih_reporter_query.py
     """
     try:
-        with open('validation_sample.json', 'r') as f:
+        with open(DATA_DIR / 'validation_sample.json', 'r') as f:
             data = json.load(f)
 
         if "results" not in data:

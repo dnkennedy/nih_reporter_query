@@ -8,7 +8,7 @@ corresponding PMCIDs (PubMed Central IDs) for open-access full-text articles.
 Usage:
     python fetch_pmcids.py [pmids_file]
 
-Default input: grant_publications_pmids.json
+Default input: data/grant_publications_pmids.json
 """
 
 import requests
@@ -17,6 +17,10 @@ import time
 import sys
 from typing import List, Dict
 from xml.etree import ElementTree as ET
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR.mkdir(exist_ok=True)
 
 
 class NCBIEUtils:
@@ -201,7 +205,7 @@ def save_results(pmcids_by_project: Dict[str, Dict[str, str]], output_file: str)
 def main():
     """Main execution"""
 
-    input_file = sys.argv[1] if len(sys.argv) > 1 else "grant_publications_pmids.json"
+    input_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "grant_publications_pmids.json")
 
     print(f"Loading PMIDs from {input_file}...")
     try:
@@ -225,7 +229,7 @@ def main():
     print_summary(pmids_by_project, pmcids_by_project)
 
     # Save results
-    output_file = "grant_publications_pmcids.json"
+    output_file = str(DATA_DIR / "grant_publications_pmcids.json")
     save_results(pmcids_by_project, output_file)
 
     print()

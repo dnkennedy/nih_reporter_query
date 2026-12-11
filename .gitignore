@@ -28,11 +28,8 @@ wheels/
 .coverage
 htmlcov/
 
-# Data files
-*.json
-!validation_sample.json
-*_project_nums.txt
-*.csv
+# Data files (all generated outputs live in data/)
+data/
 
 # IDE
 .vscode/

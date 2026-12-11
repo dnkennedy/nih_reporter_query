@@ -10,9 +10,13 @@ the parsing and analysis logic in test_nih_reporter_query.py
 import requests
 import json
 import sys
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR.mkdir(exist_ok=True)
 
 
-def download_sample(output_file="validation_sample.json"):
+def download_sample(output_file=str(DATA_DIR / "validation_sample.json")):
     """Download a small sample from NIH Reporter API"""
 
     url = "https://api.reporter.nih.gov/v2/projects/search"
@@ -75,7 +79,7 @@ def download_sample(output_file="validation_sample.json"):
                 print(f"  ... and {len(first_project.keys()) - 10} more fields")
 
         print(f"\nYou can now run validation tests:")
-        print(f"  python test_nih_reporter_query.py")
+        print(f"  python tests/test_nih_reporter_query.py")
         print(f"  or")
         print(f"  pytest test_nih_reporter_query.py -v")
 
@@ -87,6 +91,6 @@ def download_sample(output_file="validation_sample.json"):
 
 
 if __name__ == "__main__":
-    output_file = sys.argv[1] if len(sys.argv) > 1 else "validation_sample.json"
+    output_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "validation_sample.json")
     success = download_sample(output_file)
     sys.exit(0 if success else 1)

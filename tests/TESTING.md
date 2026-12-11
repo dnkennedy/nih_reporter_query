@@ -23,18 +23,18 @@ This installs both `requests` and `pytest`.
 ### 2. Run Unit Tests (No Network Required)
 
 ```bash
-pytest test_nih_reporter_query.py -v
+pytest -v
 ```
 
 Or without pytest installed:
 ```bash
-python -m pytest test_nih_reporter_query.py -v
+python -m pytest -v
 ```
 
 ### 3. Run Integration Tests (Requires Network)
 
 ```bash
-pytest test_nih_reporter_query.py -v -m integration
+pytest -v -m integration
 ```
 
 These tests make real API calls to verify the script works with live data.
@@ -44,10 +44,10 @@ These tests make real API calls to verify the script works with live data.
 **Option A: Automatic Download**
 ```bash
 # Download sample data
-python download_validation_sample.py
+python tools/download_validation_sample.py
 
 # Run validation
-python test_nih_reporter_query.py
+python tests/test_nih_reporter_query.py
 ```
 
 **Option B: Manual Download**
@@ -56,10 +56,10 @@ python test_nih_reporter_query.py
 curl -X POST "https://api.reporter.nih.gov/v2/projects/search" \
   -H "Content-Type: application/json" \
   -d '{"criteria":{"fiscal_years":[2024],"advanced_text_search":{"operator":"and","search_field":"terms","search_text":"neuroimaging"}},"limit":10,"offset":0}' \
-  > validation_sample.json
+  > data/validation_sample.json
 
 # Run validation
-python test_nih_reporter_query.py
+python tests/test_nih_reporter_query.py
 ```
 
 ## Test Coverage
@@ -102,16 +102,16 @@ python test_nih_reporter_query.py
 
 ```bash
 # Run only unit tests (exclude integration)
-pytest test_nih_reporter_query.py -v -m "not integration"
+pytest -v -m "not integration"
 
 # Run only tests for GrantAnalyzer
-pytest test_nih_reporter_query.py::TestGrantAnalyzer -v
+pytest::TestGrantAnalyzer -v
 
 # Run a specific test
-pytest test_nih_reporter_query.py::TestGrantAnalyzer::test_extract_costs_from_award_amount -v
+pytest::TestGrantAnalyzer::test_extract_costs_from_award_amount -v
 
 # Run with verbose output showing print statements
-pytest test_nih_reporter_query.py -v -s
+pytest -v -s
 ```
 
 ## Validation Workflow
@@ -120,13 +120,13 @@ The validation process ensures the script correctly parses real API data:
 
 1. **Download Sample Data**
    ```bash
-   python download_validation_sample.py
+   python tools/download_validation_sample.py
    ```
-   This creates `validation_sample.json` with 10 real grants from the API.
+   This creates `data/validation_sample.json` with 10 real grants from the API.
 
 2. **Run Validation**
    ```bash
-   python test_nih_reporter_query.py
+   python tests/test_nih_reporter_query.py
    ```
    This validates that:
    - Each project can be parsed without errors
@@ -194,7 +194,7 @@ Validating 10 projects from validation_sample.json
 ## Troubleshooting
 
 ### "validation_sample.json not found"
-Run `python download_validation_sample.py` first, or manually download sample data using the curl command shown in the error message.
+Run `python tools/download_validation_sample.py` first, or manually download sample data using the curl command shown in the error message.
 
 ### Integration tests fail with network error
 - Check internet connection
@@ -205,11 +205,11 @@ Run `python download_validation_sample.py` first, or manually download sample da
 Make sure you're in the correct directory:
 ```bash
 cd /Users/kennedyd/claude
-python -m pytest test_nih_reporter_query.py -v
+python -m pytest -v
 ```
 
 ### Tests pass but validation fails
-This likely means the API response structure has changed. Compare the fields in `validation_sample.json` with what the code expects. The API documentation is at: https://api.reporter.nih.gov/
+This likely means the API response structure has changed. Compare the fields in `data/validation_sample.json` with what the code expects. The API documentation is at: https://api.reporter.nih.gov/
 
 ## Continuous Testing
 
@@ -217,13 +217,13 @@ For ongoing development, run tests after any changes:
 
 ```bash
 # Quick check (unit tests only)
-pytest test_nih_reporter_query.py -v -m "not integration"
+pytest -v -m "not integration"
 
 # Full check (includes real API)
-pytest test_nih_reporter_query.py -v
+pytest -v
 
 # Validation against real data
-python download_validation_sample.py && python test_nih_reporter_query.py
+python tools/download_validation_sample.py && python tests/test_nih_reporter_query.py
 ```
 
 ## Adding New Tests

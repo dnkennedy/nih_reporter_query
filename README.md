@@ -11,6 +11,20 @@ A Python script to query the NIH Reporter API and analyze grant funding by insti
 - Handle pagination automatically for large result sets
 - Rate limiting to respect API guidelines
 
+## Project Layout
+
+```
+nih_reporter_query.py       Step 1: query NIH Reporter for grants  -> data/nih_grants_*.json
+fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/grant_publications_*
+fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/grant_publications_pmcids*
+tools/                      Optional helpers (analyze_saved_data.py, compare_results.py,
+                            download_validation_sample.py)
+tests/                      Test suite and TESTING.md
+data/                       All generated output (git-ignored)
+```
+
+Run the three numbered steps from the project root, in order. All outputs are written to `data/`.
+
 ## Installation
 
 1. Install Python dependencies:
@@ -20,17 +34,17 @@ pip install -r requirements.txt
 
 ## Testing
 
-A comprehensive test suite is included. See [TESTING.md](TESTING.md) for details.
+A comprehensive test suite is included. See [tests/TESTING.md](tests/TESTING.md) for details.
 
 **Quick test:**
 ```bash
-pytest test_nih_reporter_query.py -v
+pytest -v
 ```
 
 **Download sample data and validate:**
 ```bash
-python download_validation_sample.py
-python test_nih_reporter_query.py
+python tools/download_validation_sample.py
+python tests/test_nih_reporter_query.py
 ```
 
 ## Usage
@@ -44,7 +58,7 @@ python nih_reporter_query.py
 
 ### Customize Your Search
 
-Edit the configuration section in `main()` function (nih_reporter_query.py:337-342):
+Edit the configuration section in `main()` function (nih_reporter_query.py, `main()`):
 
 ```python
 # Configuration
@@ -81,8 +95,8 @@ The script provides:
    - Detailed listings of each grant
 
 2. **Two JSON files**:
-   - `nih_grants_raw_data.json` - Complete raw API data for all grants (use for further analysis)
-   - `nih_grants_summary.json` - Analyzed data organized by institute
+   - `data/nih_grants_raw_data.json` - Complete raw API data for all grants (use for further analysis)
+   - `data/nih_grants_summary.json` - Analyzed data organized by institute
 
 The raw data file contains all fields returned by the NIH Reporter API, allowing you to perform additional analyses without re-querying.
 
@@ -129,15 +143,15 @@ python fetch_grant_publications.py
 ```
 
 This script:
-- Reads saved grant data from `nih_grants_raw_data.json`
+- Reads saved grant data from `data/nih_grants_raw_data.json`
 - Queries the NIH Reporter Publications API for each grant
 - Extracts PMIDs for publications
 - Generates summary statistics
 - Creates multiple output files:
-  - `grant_publications_detailed.json` - Full publication data
-  - `grant_publications_pmids.json` - PMID lists by project
-  - `grant_publications_summary.json` - Summary statistics
-  - `grant_publications_counts.csv` - CSV for easy analysis
+  - `data/grant_publications_detailed.json` - Full publication data
+  - `data/grant_publications_pmids.json` - PMID lists by project
+  - `data/grant_publications_summary.json` - Summary statistics
+  - `data/grant_publications_counts.csv` - CSV for easy analysis
 
 **Options:**
 - Process all projects (may take time due to rate limiting)
@@ -152,13 +166,13 @@ python fetch_pmcids.py
 ```
 
 This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access articles:
-- Reads PMID lists from `grant_publications_pmids.json`
+- Reads PMID lists from `data/grant_publications_pmids.json`
 - Uses NCBI E-utilities ID converter API
 - Processes in batches (200 PMIDs per request)
 - Returns PMCIDs only for open-access articles (~30-40% typically)
 - Creates output files:
-  - `grant_publications_pmcids.json` - PMID→PMCID mapping by project
-  - `grant_publications_pmcids_list.txt` - Tab-separated list
+  - `data/grant_publications_pmcids.json` - PMID→PMCID mapping by project
+  - `data/grant_publications_pmcids_list.txt` - Tab-separated list
 
 **Rate limiting:** ~3 requests per second (NCBI API guideline)
 
@@ -169,7 +183,7 @@ This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access arti
 After running the main script, you can perform additional analyses on the saved raw data without querying the API again:
 
 ```bash
-python analyze_saved_data.py
+python tools/analyze_saved_data.py
 ```
 
 This example script demonstrates various analyses:
@@ -204,7 +218,7 @@ Or load and analyze saved data:
 import json
 
 # Load raw data
-with open("nih_grants_raw_data.json", 'r') as f:
+with open("data/nih_grants_raw_data.json", 'r') as f:
     data = json.load(f)
     projects = data["projects"]
 

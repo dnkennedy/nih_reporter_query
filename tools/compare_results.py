@@ -11,6 +11,9 @@ This script helps identify why manual exports might differ from API results.
 import sys
 import json
 import csv
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from collections import defaultdict
 from nih_reporter_query import NIHReporterAPI, GrantAnalyzer
 

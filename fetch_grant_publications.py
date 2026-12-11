@@ -8,7 +8,7 @@ to retrieve publications (PMIDs) associated with each grant.
 Usage:
     python fetch_grant_publications.py [input_file]
 
-Default input: nih_grants_raw_data.json
+Default input: data/nih_grants_raw_data.json
 """
 
 import requests
@@ -18,6 +18,10 @@ import sys
 from typing import Dict, List, Optional
 from collections import defaultdict
 import re
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR.mkdir(exist_ok=True)
 
 
 def derive_core_project_num(project_num: str) -> Optional[str]:
@@ -280,7 +284,7 @@ def print_summary_report(summary: Dict, publications_by_project: Dict[str, List[
 def save_results(
     publications_by_project: Dict[str, List[Dict]],
     summary: Dict,
-    output_prefix: str = "grant_publications"
+    output_prefix: str = str(DATA_DIR / "grant_publications")
 ):
     """Save publication data and summary to files"""
 
@@ -321,7 +325,7 @@ def main():
     """Main execution"""
 
     # Input file
-    input_file = sys.argv[1] if len(sys.argv) > 1 else "nih_grants_raw_data.json"
+    input_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "nih_grants_raw_data.json")
 
     print(f"Loading grant data from {input_file}...")
     try:

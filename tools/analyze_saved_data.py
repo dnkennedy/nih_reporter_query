@@ -10,9 +10,13 @@ saved by nih_reporter_query.py
 import json
 from collections import defaultdict, Counter
 from typing import Dict, List
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR.mkdir(exist_ok=True)
 
 
-def load_raw_data(filename: str = "nih_grants_raw_data.json") -> Dict:
+def load_raw_data(filename: str = str(DATA_DIR / "nih_grants_raw_data.json")) -> Dict:
     """Load the raw grant data from JSON file"""
     with open(filename, 'r') as f:
         return json.load(f)
@@ -28,7 +32,7 @@ def analyze_by_organization(projects: List[Dict], top_n: int = 10):
             org_stats[org_name]["count"] += 1
 
             if "award_amount" in project:
-                org_stats[org_name]["total_funding"] += project.get("award_amount", 0)
+                org_stats[org_name]["total_funding"] += (project.get("award_amount") or 0)
 
     # Sort by funding
     sorted_orgs = sorted(org_stats.items(), key=lambda x: x[1]["total_funding"], reverse=True)
@@ -50,10 +54,10 @@ def analyze_by_state(projects: List[Dict]):
 
     for project in projects:
         if "organization" in project and project["organization"]:
-            state = project["organization"].get("org_state", "Unknown")
+            state = project["organization"].get("org_state") or "Unknown"
             state_counts[state] += 1
             if "award_amount" in project:
-                state_funding[state] += project.get("award_amount", 0)
+                state_funding[state] += (project.get("award_amount") or 0)
 
     print(f"\n{'='*80}")
     print("TOP 15 STATES BY GRANT COUNT")
@@ -140,7 +144,7 @@ def search_grants_by_keyword(projects: List[Dict], keyword: str):
     for project in matching[:20]:  # Show first 20
         title = project.get("project_title", "No title")
         project_num = project.get("project_num", "")
-        funding = project.get("award_amount", 0)
+        funding = (project.get("award_amount") or 0)
         org_name = ""
         if "organization" in project and project["organization"]:
             org_name = project["organization"].get("org_name", "")

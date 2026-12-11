@@ -11,6 +11,10 @@ import json
 from typing import Dict, List, Optional
 from collections import defaultdict
 import time
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR.mkdir(exist_ok=True)
 
 
 class NIHReporterAPI:
@@ -338,8 +342,8 @@ def main():
     SEARCH_TEXT = "neuroimaging"
     FISCAL_YEARS = [2024]
     GROUP_BY = "funding"  # Options: "funding" or "administering"
-    OUTPUT_FILE_SUMMARY = "nih_grants_summary.json"
-    OUTPUT_FILE_RAW = "nih_grants_raw_data.json"
+    OUTPUT_FILE_SUMMARY = DATA_DIR / "nih_grants_summary.json"
+    OUTPUT_FILE_RAW = DATA_DIR / "nih_grants_raw_data.json"
 
     # Initialize API and analyzer
     api = NIHReporterAPI()
