@@ -25,7 +25,7 @@ tools/                      Optional helpers (analyze_saved_data.py, compare_res
                             list_grants.py, show_summary.py,
                             publications_per_funding.py, pmc_term_fraction.py,
                             pmc_term_grant_funding.py,
-                            plot_term_grant_funding.py)
+                            plot_term_grant_funding.py, pmc_mentions_by_ic.py)
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
@@ -229,6 +229,17 @@ python fetch_pmc_mentions.py --summary --examples 10
 ```
 
 This writes `data/pmc_<name>_mentions.jsonl`, one line per paper, holding each mention's location in the paper (body, footnote, figure, reference, ...), normalised section (methods, data availability, ...), form (URL, written name, NITRC-IR), the NITRC project a URL points to (e.g. `conn`, `fcon_1000`), and the surrounding text. Only the mentions are kept, not the full text. The run is resumable. About 12% of papers return metadata only (the publisher restricts the text), so their mentions cannot be seen; the summary reports how many. See the docstring in the script for the record format.
+
+### Mentions by institute
+
+Joins the mention records to the grants and funding institutes (needs `fetch_pmc_mentions.py` and `pmc_term_grant_funding.py` to have run):
+
+```
+python tools/pmc_mentions_by_ic.py
+python tools/pmc_mentions_by_ic.py --grants-raw data/<output_name>_raw_data.json --ics ALL --grants-csv grants.csv
+```
+
+For each institute it reports how many of the papers linked to its grants have readable text and a mention, what share of those mention the term as a URL, as a written name, as NITRC-IR, or in the Methods section, and the most-named NITRC projects. `--grants-raw` limits it to the grants in one of your queries, `--ics ALL` shows every institute, and `--csv` / `--grants-csv` save the institute table and a per-grant list.
 
 ## All Grants Linked to a Term's Papers, by Funding Institute (e.g. Blueprint)
 
