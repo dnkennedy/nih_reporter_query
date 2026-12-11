@@ -26,7 +26,8 @@ tools/                      Optional helpers (analyze_saved_data.py, compare_res
                             publications_per_funding.py, pmc_term_fraction.py,
                             pmc_term_grant_funding.py,
                             plot_term_grant_funding.py, pmc_mentions_by_ic.py,
-                            build_report.py [+ report_template.html])
+                            build_report.py [+ report_template.html],
+                            plot_term_by_year.py)
 tests/                      Test suite and TESTING.md
 data/                       All generated output (git-ignored)
 ```
@@ -241,6 +242,15 @@ python tools/pmc_mentions_by_ic.py --grants-raw data/<output_name>_raw_data.json
 ```
 
 For each institute it reports how many of the papers linked to its grants have readable text and a mention, what share of those mention the term as a URL, as a written name, as NITRC-IR, or in the Methods section, and the most-named NITRC projects. `--grants-raw` limits it to the grants in one of your queries, `--ics ALL` shows every institute, and `--csv` / `--grants-csv` save the institute table and a per-grant list.
+
+## Articles per Year
+
+```
+python tools/plot_term_by_year.py --png
+open data/pmc_nitrc_by_year.html
+```
+
+Plots how many PMC articles mention the term (NITRC by default, or give another term) per publication year since 2006 (`--from` changes the start). The counts come from NCBI's PMC search, one request per year, and are cached in `data/pmc_<name>_by_year.json` (`--refresh` fetches again). The latest year is drawn faded because it is usually incomplete. `--png` also saves a static image.
 
 ## One Combined Report
 
