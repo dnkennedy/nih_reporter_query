@@ -18,6 +18,7 @@ queries/                    Query definition files (search text, years, grouping
 nih_reporter_query.py       Step 1: query NIH Reporter for grants  -> data/nih_grants_*.json
 fetch_grant_publications.py Step 2: fetch publications/PMIDs        -> data/nih_grants_publications_*
 fetch_pmcids.py             Step 3: map PMIDs to PMCIDs (optional)  -> data/nih_grants_publications_pmcids*
+search_pmc.py               Separate: PMC full-text search for a term -> data/pmc_<name>.json
 tools/                      Optional helpers (analyze_saved_data.py, compare_results.py,
                             download_validation_sample.py,
                             list_grants.py, show_summary.py,
@@ -193,6 +194,16 @@ This script enriches PMIDs with PMCIDs (PubMed Central IDs) for open-access arti
 **Rate limiting:** ~3 requests per second (NCBI API guideline)
 
 **Note:** The script will prompt for your email address (optional but recommended by NCBI for tracking).
+
+## Searching PubMed Central for a Term
+
+To collect every PMC article whose full text matches a term (for example, "NITRC"):
+
+```
+python search_pmc.py NITRC
+```
+
+This writes `data/pmc_nitrc.json` with the PMCIDs, the matching PMIDs, and NCBI's hit count. NCBI's search returns at most 9,999 hits per query, so larger result sets are split into publication-date ranges and merged automatically. Articles in PMC without a PubMed record have a PMCID but no PMID. Options: `--name` (output name) and `--email` (optional contact address sent to NCBI; none is sent by default). Setting the `NCBI_API_KEY` environment variable speeds it up.
 
 ## Publications per $100M by Institute
 
