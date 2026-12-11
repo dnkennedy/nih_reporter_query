@@ -1,0 +1,6 @@
+# Keep linting light: real errors only (pyflakes F, plus E4/E7/E9), not style.
+# Pinned explicitly so a newer ruff with broader defaults doesn't change what CI checks.
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# The scripts add the project root to sys.path before importing sibling modules.
+ignore = ["E402"]

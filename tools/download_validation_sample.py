@@ -49,8 +49,8 @@ def download_sample(output_file=str(DATA_DIR / "validation_sample.json")):
         "Accept": "application/json"
     }
 
-    print(f"Downloading validation sample from NIH Reporter API...")
-    print(f"Query: 'neuroimaging' in fiscal year 2024 (limit 10)")
+    print("Downloading validation sample from NIH Reporter API...")
+    print("Query: 'neuroimaging' in fiscal year 2024 (limit 10)")
 
     try:
         response = requests.post(url, json=payload, headers=headers)
@@ -71,17 +71,17 @@ def download_sample(output_file=str(DATA_DIR / "validation_sample.json")):
 
         # Show sample of what was downloaded
         if result_count > 0:
-            print(f"\nSample project fields from first result:")
+            print("\nSample project fields from first result:")
             first_project = data["results"][0]
             for key in sorted(first_project.keys())[:10]:
                 print(f"  - {key}")
             if len(first_project.keys()) > 10:
                 print(f"  ... and {len(first_project.keys()) - 10} more fields")
 
-        print(f"\nYou can now run validation tests:")
-        print(f"  python tests/test_nih_reporter_query.py")
-        print(f"  or")
-        print(f"  pytest test_nih_reporter_query.py -v")
+        print("\nYou can now run validation tests:")
+        print("  python tests/test_nih_reporter_query.py")
+        print("  or")
+        print("  pytest -v")
 
         return True
 

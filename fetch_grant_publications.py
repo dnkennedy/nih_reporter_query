@@ -16,7 +16,6 @@ import json
 import time
 import sys
 from typing import Dict, List, Optional
-from collections import defaultdict
 import re
 from pathlib import Path
 

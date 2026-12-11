@@ -280,7 +280,7 @@ def print_summary(summary: Dict, search_text: Optional[str] = None,
     """
 
     print("=" * 80)
-    print(f"NIH REPORTER GRANT SUMMARY")
+    print("NIH REPORTER GRANT SUMMARY")
     if search_text is not None:
         print(f"Search: '{search_text}'")
     if fiscal_years:

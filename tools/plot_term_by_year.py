@@ -17,7 +17,6 @@ publication, so it is drawn faded and marked in the notes.
 
 import argparse
 import json
-import re
 import sys
 from datetime import date
 from pathlib import Path

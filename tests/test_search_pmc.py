@@ -6,7 +6,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import search_pmc
 from search_pmc import collect_pmcids, convert_to_pmids, slug, ESEARCH_MAX
 
 

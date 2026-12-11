@@ -27,7 +27,6 @@ Limits:
 
 import argparse
 import json
-import re
 import sys
 import time
 from collections import defaultdict

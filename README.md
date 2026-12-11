@@ -50,7 +50,7 @@ A comprehensive test suite is included. See [tests/TESTING.md](tests/TESTING.md)
 pytest -v
 ```
 
-The two `integration` tests call the live NIH Reporter API. `pytest -m "not integration"` runs only the offline tests (under a second); this is what the GitHub Actions workflow in `.github/workflows/tests.yml` runs on every push.
+The two `integration` tests call the live NIH Reporter API. `pytest -m "not integration"` runs only the offline tests (under a second); this is what the GitHub Actions workflow in `.github/workflows/tests.yml` runs on every push, together with a light lint check, `ruff check .`, which looks only for real errors such as unused imports and undefined names (the rules are in `ruff.toml`; `pip install ruff` to run it locally).
 
 **Download sample data and validate:**
 ```

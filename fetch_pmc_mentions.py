@@ -38,7 +38,6 @@ import statistics
 import sys
 import time
 from collections import Counter, defaultdict
-from datetime import date
 from pathlib import Path
 from urllib.parse import urlparse
 import xml.etree.ElementTree as ET

@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 DATA_DIR = ROOT / "data"
-from unittest.mock import Mock, patch, mock_open
+from unittest.mock import Mock, patch
 from nih_reporter_query import NIHReporterAPI, GrantAnalyzer
 
 

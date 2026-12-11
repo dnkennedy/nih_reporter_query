@@ -9,7 +9,6 @@ This script helps identify why manual exports might differ from API results.
 """
 
 import sys
-import json
 import csv
 from pathlib import Path
 
@@ -106,7 +105,7 @@ def compare_results(manual_data, api_data):
     # Check if differences are within expected range
     diff_pct = abs(total_api - total_manual) / total_manual * 100
     if diff_pct < 1:
-        print(f"\n✓ Difference is < 1% - likely due to timing (data updates)")
+        print("\n✓ Difference is < 1% - likely due to timing (data updates)")
     elif diff_pct < 5:
         print(f"\n⚠ Difference is {diff_pct:.1f}% - worth investigating")
     else:

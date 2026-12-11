@@ -16,7 +16,6 @@ import json
 import time
 import sys
 from typing import List, Dict
-from xml.etree import ElementTree as ET
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent / "data"

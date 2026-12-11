@@ -13,6 +13,8 @@ jobs:
         with:
           python-version: "3.10"
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt ruff
+      # Real errors only (unused imports, undefined names, ...); the rules are in ruff.toml.
+      - run: ruff check .
       # The offline tests only; the "integration" tests call the live NIH API and are left out.
       - run: pytest -m "not integration" -v
