@@ -32,7 +32,7 @@ is in the term's PMC result set. For each institute the table gives:
                       the full cost goes to the administering IC.
   Papers              Unique matching papers linked to the IC's hit grants.
 
-Grants with no derivable core project number (e.g. intramural ZIA/Z01) or no cost
+Grants with no derivable core project number (e.g. contracts) or no cost
 data are left out and reported below the table.
 
 Caveat: a grant's publications are all-time, while funding is for the queried years.

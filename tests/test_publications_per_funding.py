@@ -46,7 +46,7 @@ def test_funding_mode_splits_dollars_and_pubs_without_double_counting():
 def test_grants_without_publication_data_are_excluded_from_dollars_too():
     projects = [
         proj("5R01MH000001-01", 100, "NIMH"),
-        proj("1ZIAMH002917-17", 999, "NIMH"),      # no derivable core project number
+        proj("75N95019D00012", 999, "NIMH"),      # contract: no derivable core project number
         proj("5R01NS000002-01", 200, "NINDS"),     # not in the publications file
     ]
     rows, stats = compute(projects, {"5R01MH000001-01": ["1"]}, "administering")

@@ -117,6 +117,7 @@ def build_sections(raw, pmids_by_project, pmc, links, funding, mention_recs, yea
     # ---- 2. the user's grants with a paper mentioning the term
     rows2, grants2, st2 = ptf.compute(projects, pmids_by_project, pmc["pmids"], "funding")
     s2 = []
+    fy = ", ".join(map(str, raw.get("fiscal_years", [])))
     for ic, r in rows2.items():
         s2.append({"ic": ic, "grants": r["grants"], "hits": r["hits"], "pct_grants": ptf.pct(r["hits"], r["grants"]),
                    "cost": r["cost"], "hit_cost": r["hit_cost"], "pct_cost": ptf.pct(r["hit_cost"], r["cost"]),
@@ -131,6 +132,18 @@ def build_sections(raw, pmids_by_project, pmc, links, funding, mention_recs, yea
     out["s2"] = {
         "rows": s2, "overall_pct_grants": ptf.pct(n_hit, n_all), "overall_pct_cost": ptf.pct(c_hit, c_all),
         "n_all": n_all, "n_hit": n_hit,
+        "definition": {
+            "title": "Which grants is this?",
+            "text": (f"The {st2['projects']:,} FY {fy} awards from your query (section 1), merged so that each grant counts once: "
+                     f"a grant is a core project, and its yearly awards and supplements are one grant. "
+                     f"That leaves {n_all:,} grants."),
+            "left_out": [x for x in (
+                f"{st2['no_core']:,} award{'s' if st2['no_core'] != 1 else ''} with no usable core project number (contracts)" if st2["no_core"] else None,
+                f"{st2['no_pub_data']:,} awards whose publications could not be retrieved" if st2["no_pub_data"] else None,
+                f"{st2['no_cost']:,} grants with no cost data" if st2["no_cost"] else None) if x],
+            "hit": (f"A grant counts as having a {term} paper if any publication Reporter links to it is among the "
+                    f"{len(pmc['pmids']):,} papers whose PMC full text mentions {term}."),
+        },
         "take": (f"{n_hit:,} of {n_all:,} grants ({ptf.pct(n_hit, n_all):.1f}%) have a publication that mentions {term}, "
                  f"and they hold {ptf.pct(c_hit, c_all):.1f}% of the funding, so larger grants are more likely to. "
                  + (f"Among institutes with at least 10 grants, {top2['ic']} has the highest share ({top2['pct_grants']:.1f}%)." if top2 else "")),

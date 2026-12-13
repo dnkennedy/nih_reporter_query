@@ -6,11 +6,16 @@ This script reads saved grant data and queries the NIH Reporter Publications API
 to retrieve publications (PMIDs) associated with each grant.
 
 Usage:
-    python fetch_grant_publications.py [input_file]
+    python fetch_grant_publications.py [input_file] [--only-missing]
 
 Default input: data/nih_grants_raw_data.json
+
+--only-missing skips the questions and fetches only the awards that are not already in
+the saved publications file for this input, then merges them in. Use it after a fix
+that makes more awards fetchable, instead of fetching everything again.
 """
 
+import argparse
 import requests
 import json
 import time
@@ -31,6 +36,8 @@ def derive_core_project_num(project_num: str) -> Optional[str]:
         "5R00MH127296-04" -> "R00MH127296"
         "1R43NS074540-01" -> "R43NS074540"
         "5T32EB001680-20" -> "T32EB001680"
+        "5DP1DA058986-02" -> "DP1DA058986"   (activity codes need not be letter+digits)
+        "1ZIAMH002917-17" -> "ZIAMH002917"   (intramural)
 
     Args:
         project_num: Full project number
@@ -43,7 +50,9 @@ def derive_core_project_num(project_num: str) -> Optional[str]:
 
     # Remove leading digits (application type: 1-9)
     # and trailing dash with digits (year/amendment: -01, -04, etc)
-    match = re.match(r'^\d*([A-Z]\d+[A-Z]{2}\d+)', project_num)
+    # The activity code is three characters (R01, UG3, DP1, IK2, P2C, ZIA, ...), then a
+    # two-letter institute code and the serial number.
+    match = re.match(r'^\d*([A-Z][A-Z0-9]{2}[A-Z]{2}\d+)', project_num)
     if match:
         return match.group(1)
 
@@ -320,11 +329,20 @@ def save_results(
     print(f"✓ CSV export saved to {csv_file}")
 
 
+def select_missing(projects, existing):
+    """The projects whose project_num has no entry yet in `existing`."""
+    return [p for p in projects if p.get("project_num") not in existing]
+
+
 def main():
     """Main execution"""
 
-    # Input file
-    input_file = sys.argv[1] if len(sys.argv) > 1 else str(DATA_DIR / "nih_grants_raw_data.json")
+    ap = argparse.ArgumentParser(description="Fetch publications for saved NIH grants")
+    ap.add_argument("input_file", nargs="?", default=str(DATA_DIR / "nih_grants_raw_data.json"))
+    ap.add_argument("--only-missing", action="store_true",
+                    help="fetch only awards not already in the saved publications file, and merge")
+    args = ap.parse_args()
+    input_file = args.input_file
 
     # Outputs are named after the input: <name>_raw_data.json -> <name>_publications_*
     stem = Path(input_file).name
@@ -347,19 +365,33 @@ def main():
         print("Run nih_reporter_query.py first to generate grant data.")
         sys.exit(1)
 
-    # Option to test with subset
-    print("Options:")
-    print("  1. Process all projects")
-    print("  2. Process first N projects (for testing)")
-    choice = input("\nChoice (1 or 2, default=1): ").strip() or "1"
-
     max_projects = None
-    if choice == "2":
-        max_input = input("How many projects to process? (default=10): ").strip() or "10"
-        max_projects = int(max_input)
+    existing = {}
+    if args.only_missing:
+        detailed = Path(f"{output_prefix}_detailed.json")
+        if not detailed.exists():
+            print(f"Error: {detailed} not found, so there is nothing to add to. Run without --only-missing first.")
+            sys.exit(1)
+        with open(detailed) as f:
+            existing = json.load(f)
+        to_fetch = select_missing(projects, existing)
+        print(f"{len(existing):,} awards already have publications saved; fetching {len(to_fetch):,} missing ones")
+        print()
+    else:
+        # Option to test with subset
+        print("Options:")
+        print("  1. Process all projects")
+        print("  2. Process first N projects (for testing)")
+        choice = input("\nChoice (1 or 2, default=1): ").strip() or "1"
+        if choice == "2":
+            max_input = input("How many projects to process? (default=10): ").strip() or "10"
+            max_projects = int(max_input)
+        to_fetch = projects
 
     # Fetch publications
-    publications_by_project = fetch_publications_for_grants(projects, max_projects)
+    publications_by_project = fetch_publications_for_grants(to_fetch, max_projects)
+    if args.only_missing:
+        publications_by_project = {**existing, **publications_by_project}
 
     # Generate and display summary
     summary = generate_summary(

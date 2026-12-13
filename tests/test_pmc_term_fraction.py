@@ -44,7 +44,7 @@ def test_multi_funded_grant_dollars_split_counts_per_ic():
 
 
 def test_exclusions_are_counted():
-    projects = [proj("1ZIAMH002917-17", 10, "NIMH"), proj("5R01NS000002-01", 10, "NINDS"),
+    projects = [proj("75N95019D00012", 10, "NIMH"), proj("5R01NS000002-01", 10, "NINDS"),
                 proj("5R01NS000003-01", 0, "NINDS")]
     rows, _, stats = compute(projects, {"5R01NS000003-01": []}, {"1"})
     assert rows == {} and (stats["no_core"], stats["no_pub_data"], stats["no_cost"]) == (1, 1, 1)

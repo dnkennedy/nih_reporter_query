@@ -68,6 +68,8 @@ table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numer
 th, td { text-align:right; padding:5px 8px; border-bottom:1px solid var(--grid); }
 th:first-child, td:first-child { text-align:left; font-weight:600; }
 th { color:var(--ink2); font-weight:500; }
+.def { border-left:3px solid var(--ink2); background:var(--hover); padding:8px 12px; margin:8px 0 12px; max-width:110ch; font-size:13px; }
+.def p { margin:0 0 4px; } .def ul { margin:2px 0 4px 18px; padding:0; }
 .notes { color:var(--ink2); font-size:12px; margin-top:14px; max-width:110ch; }
 .notes p { margin:0 0 4px; }
 .triple { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin-bottom:26px; }
@@ -224,6 +226,10 @@ makeSection('trend', `2. ${term} in the literature over time`, DATA.s_year, s =>
 
 // ---- 2. your grants with a term paper ------------------------------------------------
 makeSection('hit', `3. Your grants with a paper that mentions ${term}`, DATA.s2, s => {
+  const D = DATA.s2.definition, d = el('div', 'def');
+  const t = el('p'); t.append(el('b', null, D.title)); d.append(t, el('p', null, D.text));
+  if (D.left_out.length) { d.append(el('p', null, 'Left out of this section:')); const ul = el('ul'); D.left_out.forEach(x => ul.append(el('li', null, x))); d.append(ul); }
+  d.append(el('p', null, D.hit)); s.append(d);
   s.append(el('p', 'sub', `Share of each institute's grants, and of its funding, in grants with a linked paper that mentions ${term}. Faded rows have fewer than 10 grants.`));
   renderGrid(s, {
     rows: DATA.s2.rows, labelKey: 'ic', muted: r => r.grants < 10,
