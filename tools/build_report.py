@@ -160,6 +160,16 @@ def build_sections(raw, pmids_by_project, pmc, links, funding, mention_recs, yea
     out["s3"]["take"] = (f"{bp['kpis']['papers']:,} {term} papers link to {bp['kpis']['grants']:,} grants funded by a Blueprint institute "
                          f"(any year). NIMH and NIA have the most papers; {top_bp['ic']} has the most papers per dollar "
                          f"({top_bp['rate_total']:.1f} per $100M of total funding, against {bp['overall']['rate_total']:.1f} overall).")
+    out["s3"]["definition"] = {
+        "title": "Which grants is this?",
+        "text": (f"Unlike sections 1 and 3, this is not limited to your query. It starts from all {bp['kpis']['pmc_papers']:,} papers whose PMC full text "
+                 f"mentions {term}, keeps the {bp['kpis']['papers_with_grant']:,} that NIH Reporter links to at least one grant, and counts the grants "
+                 f"(core projects, any fiscal year) that one of the Blueprint institutes ({', '.join(BLUEPRINT)}) funded."),
+        "left_out": [f"{bp['kpis']['pmc_papers'] - bp['kpis']['papers_with_grant']:,} papers with no grant link in Reporter (so every count is a lower bound)",
+                     "grants funded only by non-Blueprint institutes"],
+        "hit": (f"That gives {bp['kpis']['grants']:,} grants and {bp['kpis']['papers']:,} papers. A grant or paper counts under every Blueprint "
+                "institute that funds the grant."),
+    }
     out["s3"]["notes"] = [
         "Papers whose PMC full text mentions the term and that NIH Reporter links to a grant the institute funded in any fiscal year. "
         f"Only {100 * bp['kpis']['papers_with_grant'] / bp['kpis']['pmc_papers']:.0f}% of the papers link to any grant, so these counts are a lower bound.",
@@ -211,7 +221,16 @@ def build_sections(raw, pmids_by_project, pmc, links, funding, mention_recs, yea
     s5.sort(key=lambda r: -r["papers"])
     top_methods = max(s5, key=lambda r: r["pct_methods"])
     out["s5"] = {
-        "rows": s5, "all": {k: all_s[k] for k in ("pct_url", "pct_name", "pct_ir", "pct_methods", "papers")},
+        "definition": {
+            "title": "Which papers is this?",
+            "text": (f"Of the {len(mentions_by_pmid):,} {term} papers in PMC, the {overall['papers']:,} that NIH Reporter links to a grant with funding data. "
+                     f"Each row below takes the papers linked to a grant that institute funds (the same link as section 4); "
+                     f"{overall['with_mention']:,} of the {overall['papers']:,} have a mention detected in the full text."),
+            "left_out": [f"{len(mentions_by_pmid) - overall['papers']:,} papers with no grant link in Reporter",
+                         "papers whose full text was unavailable (metadata only) or had no detectable mention; percentages are of papers with a detected mention"],
+            "hit": "A paper counts once per institute and can appear under several. The reference line is all papers overall, linked to a grant or not.",
+        },
+        "all": {k: all_s[k] for k in ("pct_url", "pct_name", "pct_ir", "pct_methods", "papers")},
         "take": (f"The mix is much alike across institutes: about {overall['pct_url']:.0f}% of the papers with a mention have a URL. "
                  f"Papers linked to grants name {term} in the text more often ({overall['pct_name']:.0f}%) than {term} papers overall "
                  f"({all_s['pct_name']:.1f}%), and the same few projects lead everywhere."),

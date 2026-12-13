@@ -174,6 +174,12 @@ function renderGrid(host, cfg) {
   wrap.append(table); host.append(wrap);
 }
 
+function defBox(s, D) {
+  const d = el('div', 'def'), t = el('p'); t.append(el('b', null, D.title)); d.append(t, el('p', null, D.text));
+  if (D.left_out.length) { d.append(el('p', null, 'Left out:')); const ul = el('ul'); D.left_out.forEach(x => ul.append(el('li', null, x))); d.append(ul); }
+  d.append(el('p', null, D.hit)); s.append(d);
+}
+
 function makeSection(id, title, sec, build) {
   const s = el('section'); s.id = id;
   s.append(el('h2', null, title), el('p', 'take', sec.take));
@@ -226,10 +232,7 @@ makeSection('trend', `2. ${term} in the literature over time`, DATA.s_year, s =>
 
 // ---- 2. your grants with a term paper ------------------------------------------------
 makeSection('hit', `3. Your grants with a paper that mentions ${term}`, DATA.s2, s => {
-  const D = DATA.s2.definition, d = el('div', 'def');
-  const t = el('p'); t.append(el('b', null, D.title)); d.append(t, el('p', null, D.text));
-  if (D.left_out.length) { d.append(el('p', null, 'Left out of this section:')); const ul = el('ul'); D.left_out.forEach(x => ul.append(el('li', null, x))); d.append(ul); }
-  d.append(el('p', null, D.hit)); s.append(d);
+  defBox(s, DATA.s2.definition);
   s.append(el('p', 'sub', `Share of each institute's grants, and of its funding, in grants with a linked paper that mentions ${term}. Faded rows have fewer than 10 grants.`));
   renderGrid(s, {
     rows: DATA.s2.rows, labelKey: 'ic', muted: r => r.grants < 10,
@@ -244,6 +247,7 @@ makeSection('hit', `3. Your grants with a paper that mentions ${term}`, DATA.s2,
 
 // ---- 3. Blueprint --------------------------------------------------------------------
 makeSection('blueprint', `4. All grants linked to ${term} papers: the Blueprint institutes`, DATA.s3, s => {
+  defBox(s, DATA.s3.definition);
   s.append(el('p', 'sub', `Grants funded by each Blueprint institute (any year) that Reporter links to a paper mentioning ${term}. Ordered by papers; a grant or paper can count under several institutes.`));
   renderGrid(s, {
     rows: DATA.s3.rows, labelKey: 'ic',
@@ -277,6 +281,7 @@ makeSection('mentions', `5. How ${term} is mentioned`, DATA.s4, s => {
 
 // ---- 5. mentions by institute ----------------------------------------------------------------
 makeSection('byic', `6. How ${term} is mentioned, by institute`, DATA.s5, s => {
+  defBox(s, DATA.s5.definition);
   const a = DATA.s5.all;
   s.append(el('p', 'sub', `Among papers linked to each Blueprint institute's grants that have a detected mention. The line marks all ${int(a.papers)} ${term} papers.`));
   renderGrid(s, {
